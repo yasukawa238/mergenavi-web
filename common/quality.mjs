@@ -122,6 +122,7 @@ export function createQualityMonitor({ profile, cyclesS, policy, participants, s
     },
     sample: (participantId, name) => latest.get(participantId)?.get(name) ?? null,
     check,
+    suppress(nowS, reason) { return fault(reason, nowS); },
     reset(input) {
       if (state !== 'latched' || inspect(input.nowS, input.connected, input.routing)) return false;
       activeFault = null;

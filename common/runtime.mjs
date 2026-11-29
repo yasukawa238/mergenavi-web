@@ -30,6 +30,7 @@ export function createCommonRuntime({ quality, routes, projectionPolicy, flags =
       routing.set(participantId, projection);
       return true;
     },
+    suppress(nowS, reason) { return monitor.suppress(nowS, reason); },
     tick(nowS, connected) { return monitor.check(status(nowS, connected)); },
     reset(nowS, connected) { return monitor.reset(status(nowS, connected)); },
     approve(nowS, connected, confirmed) { return monitor.approve(status(nowS, connected), confirmed); },

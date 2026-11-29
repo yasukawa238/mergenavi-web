@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>MargeNavi 合流試験プレビュー</title>
+  <link rel="stylesheet" href="/merge/screen.css">
+  <script type="module" src="/merge/preview.mjs"></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="mode">ローカル · 合成データ専用</p>
+    <h1>合流試験プレビュー</h1>
+    <p id="version"></p>
+  </header>
+  <section aria-labelledby="settings-title">
+    <h2 id="settings-title">試験設定</h2>
+    <fieldset id="settings" class="fields">
+      <label>走行条件<select id="scenario"><option value="both-moving">両車走行</option><option value="main-waiting">本線車が発車待ち</option><option value="merge-waiting">合流車が発車待ち</option></select></label>
+      <label>MASTER<select id="master"><option value="main">本線車</option><option value="merge">合流車</option></select></label>
+      <label>調整側<select id="adjusted"><option value="merge">合流車</option><option value="main">本線車</option></select></label>
+      <label>目標合流位置<select id="position"><option value="same">同時</option><option value="front">前</option><option value="behind">後</option></select></label>
+      <label>GAP単位<select id="unit"><option value="time">秒</option><option value="distance">m</option></select></label>
+      <label>GAP目標<input id="magnitude" type="number" min="0" step="any" value="0"></label>
+      <label>合流部基準速度 (m/s)<input id="reference" type="number" min="0" step="any" value="10"></label>
+      <details><summary>車両寸法・測位点</summary><div id="geometry" class="fields"></div></details>
+    </fieldset>
+    <p id="error" role="alert"></p>
+  </section>
+  <section aria-labelledby="run-title">
+    <div class="section-title"><h2 id="run-title">試験状態</h2><output id="state" aria-live="polite">SETUP</output></div>
+    <div class="actions">
+      <button id="prepare">準備</button><button id="arm" disabled>合成試験を承認</button>
+      <button id="start" disabled>開始</button><button id="abort" disabled>中断</button>
+      <button id="reset" disabled>リセット</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="link" checked> 疑似通信を接続</label>
+    <p id="status" role="status">設定を確認して「準備」を押してください。</p>
+    <dl class="metrics"><div><dt>本線 ETA</dt><dd id="main-eta">—</dd></div><div><dt>合流 ETA</dt><dd id="merge-eta">—</dd></div><div><dt>GAP</dt><dd id="gap">—</dd></div></dl>
+    <p id="notice" aria-live="polite"></p>
+  </section>
+  <section><h2>状態履歴</h2><ol id="events"></ol></section>
+</main>
+</body>
+</html>

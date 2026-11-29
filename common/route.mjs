@@ -20,15 +20,15 @@ export const localPlane = Object.freeze({
 export function buildRoute(points, model) {
   if (!Array.isArray(points) || points.length < 2 || !points.every(validPosition) ||
       !model || typeof model.xy !== 'function') throw new TypeError('Route needs valid points and an explicit model');
-  const coordinates = Object.freeze(points.map(({ lat, lng }) => Object.freeze({ lat, lng })));
+  const coordinates = Object.freeze(points.map(({ lat, lng, altitudeM }) => Object.freeze({ lat, lng, ...(Number.isFinite(altitudeM) ? { altitudeM } : {}) })));
   let lengthM = 0;
   const segments = coordinates.slice(1).map((end, i) => {
     const start = coordinates[i];
     const { x, y } = model.xy(end, start);
-    const distanceM = magnitude({ x, y });
+    const distanceM = model.distance ? model.distance(start, end) : magnitude({ x, y });
     if (!Number.isFinite(distanceM) || distanceM <= 0) throw new RangeError('Degenerate route segment');
     const headingDeg = (Math.atan2(x, y) / radians + 360) % 360;
-    const segment = Object.freeze({ start, x, y, distanceM, stationM: lengthM, headingDeg });
+    const segment = Object.freeze({ start, end, x, y, distanceM, stationM: lengthM, headingDeg });
     lengthM += distanceM;
     return segment;
   });
@@ -43,6 +43,10 @@ export function project(route, position, policy = {}, hint = {}) {
     return { status: 'invalid', stationM: null };
   }
   const candidates = route.segments.map((segment, index) => {
+    if (route.model.projectSegment) {
+      const { offsetM, deviationM, headingDeg } = route.model.projectSegment(position, segment);
+      return { segment: index, stationM: segment.stationM + offsetM, deviationM, headingDeg };
+    }
     const p = route.model.xy(position, segment.start);
     const t = Math.max(0, Math.min(1, (p.x * segment.x + p.y * segment.y) / segment.distanceM ** 2));
     return {
@@ -64,7 +68,7 @@ export function project(route, position, policy = {}, hint = {}) {
   if (!eligible.length) return { status: 'inconsistent', stationM: null, deviationM: nearest };
   const best = eligible[0];
   // Adjacent segments meeting at one station describe the same position.
-  if (eligible.some(candidate => Math.abs(candidate.stationM - best.stationM) > 1e-6)) {
+  if (eligible.some(candidate => Math.abs(candidate.stationM - best.stationM) > (route.model.stationResolutionM ?? 1e-6))) {
     return { status: 'ambiguous', stationM: null, deviationM: nearest };
   }
   return { status: 'valid', route, ...best };

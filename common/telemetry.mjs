@@ -4,7 +4,8 @@ export const mpsToKmh = value => value == null ? null : value * 3.6;
 export const nonnegative = value => Number.isFinite(value) && value >= 0;
 export const validPosition = point => Boolean(point &&
   Number.isFinite(point.lat) && Math.abs(point.lat) <= 90 &&
-  Number.isFinite(point.lng) && Math.abs(point.lng) <= 180);
+  Number.isFinite(point.lng) && Math.abs(point.lng) <= 180 &&
+  (point.altitudeM == null || Number.isFinite(point.altitudeM)));
 const validSignal = {
   position: validPosition,
   speed: nonnegative,
@@ -39,7 +40,7 @@ export function makeTelemetry({ participantId, sessionId, runId, signals }) {
     const value = sample.value ?? null;
     normalized[name] = Object.freeze({
       sourceId: sample.sourceId,
-      value: name === 'position' && value !== null ? Object.freeze({ lat: value.lat, lng: value.lng }) : value,
+      value: name === 'position' && value !== null ? Object.freeze({ lat: value.lat, lng: value.lng, ...(value.altitudeM != null ? { altitudeM: value.altitudeM } : {}) }) : value,
       ...times,
     });
   }
