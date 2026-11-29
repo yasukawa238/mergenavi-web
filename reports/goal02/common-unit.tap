@@ -1,0 +1,92 @@
+TAP version 13
+# Subtest: D01 SI units, signal-specific sources and missing versus zero
+ok 1 - D01 SI units, signal-specific sources and missing versus zero
+  ---
+  duration_ms: 1.639877
+  type: 'test'
+  ...
+# {"speedMps":14.722222222222221,"zero":0,"missing":null}
+# Subtest: D02 route length and relative station consistency, distance and deviation
+ok 2 - D02 route length and relative station consistency, distance and deviation
+  ---
+  duration_ms: 0.513709
+  type: 'test'
+  ...
+# {"lengthM":111.19492664192933,"stationM":55.597463320964664,"deviationM":1.1119492664455874,"remainingM":55.597463320964664,"criteria":"structural only"}
+# Subtest: D03 crossing, parallel ambiguity and direction/station hints
+ok 3 - D03 crossing, parallel ambiguity and direction/station hints
+  ---
+  duration_ms: 0.388888
+  type: 'test'
+  ...
+# Subtest: D04 route editing, reversal and reference binding with arbitrary polygon
+ok 4 - D04 route editing, reversal and reference binding with arbitrary polygon
+  ---
+  duration_ms: 1.693749
+  type: 'test'
+  ...
+# Subtest: D05 CSV route exchange validates header, values and degenerate input
+ok 5 - D05 CSV route exchange validates header, values and degenerate input
+  ---
+  duration_ms: 0.922327
+  type: 'test'
+  ...
+# Subtest: D06 five modes, automatic Constant, timeline and approved acceleration tolerance
+ok 6 - D06 five modes, automatic Constant, timeline and approved acceleration tolerance
+  ---
+  duration_ms: 1.995127
+  type: 'test'
+  ...
+# {"accelerationMps2":2,"seconds":5}
+# Subtest: D07 detect overlap, missing values, discontinuity and speed/accel/decel constraints
+ok 7 - D07 detect overlap, missing values, discontinuity and speed/accel/decel constraints
+  ---
+  duration_ms: 0.762161
+  type: 'test'
+  ...
+# Subtest: D08 ETA A/B/C independently, automatic/manual, gap and delay expiry
+ok 8 - D08 ETA A/B/C independently, automatic/manual, gap and delay expiry
+  ---
+  duration_ms: 0.901542
+  type: 'test'
+  ...
+# {"A":20,"B":10,"C":13.333333333333334,"gap":{"seconds":2,"distanceM":10},"delay":{"rawSeconds":10,"correctionS":-1,"correctedSeconds":9,"status":"applied"}}
+# Subtest: D09 distinguish stop, waiting, pass, missing and unavailable plan time
+ok 9 - D09 distinguish stop, waiting, pass, missing and unavailable plan time
+  ---
+  duration_ms: 0.485438
+  type: 'test'
+  ...
+# Subtest: D10 quality freshness, clock, duplication, order, missing and source binding
+ok 10 - D10 quality freshness, clock, duplication, order, missing and source binding
+  ---
+  duration_ms: 1.976663
+  type: 'test'
+  ...
+# Subtest: D11 cut simulated instructions and cancel notices, then reset and explicitly approve
+ok 11 - D11 cut simulated instructions and cancel notices, then reset and explicitly approve
+  ---
+  duration_ms: 0.505217
+  type: 'test'
+  ...
+# Subtest: D12 independent profile cycles, third participant and unapproved operational start
+ok 12 - D12 independent profile cycles, third participant and unapproved operational start
+  ---
+  duration_ms: 0.505727
+  type: 'test'
+  ...
+# Subtest: D13 sector flag OFF legacy thresholds and routing failure with flag ON
+ok 13 - D13 sector flag OFF legacy thresholds and routing failure with flag ON
+  ---
+  duration_ms: 0.47939
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97.106318

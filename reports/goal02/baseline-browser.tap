@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: I01 deny unknown network, production configuration and WebSocket
+ok 1 - I01 deny unknown network, production configuration and WebSocket
+  ---
+  duration_ms: 2611.436545
+  type: 'test'
+  ...
+# Subtest: I02 session-scoped Presence and channel error
+ok 2 - I02 session-scoped Presence and channel error
+  ---
+  duration_ms: 1859.142545
+  type: 'test'
+  ...
+# Subtest: I03 synthetic GPS, CSV and in-memory log storage
+ok 3 - I03 synthetic GPS, CSV and in-memory log storage
+  ---
+  duration_ms: 812.362747
+  type: 'test'
+  ...
+# Subtest: U01 mobile Session ID, share URL, map layer and Wake Lock
+ok 4 - U01 mobile Session ID, share URL, map layer and Wake Lock
+  ---
+  duration_ms: 625.629105
+  type: 'test'
+  ...
+# Subtest: U02 course preset, route layers and indoor start/pause/reset
+ok 5 - U02 course preset, route layers and indoor start/pause/reset
+  ---
+  duration_ms: 1134.746664
+  type: 'test'
+  ...
+# Subtest: U03 synthetic notification and GPS error hooks
+ok 6 - U03 synthetic notification and GPS error hooks
+  ---
+  duration_ms: 420.850576
+  type: 'test'
+  ...
+# Subtest: U04 manual merge point, route drawing, undo and clear
+ok 7 - U04 manual merge point, route drawing, undo and clear
+  ---
+  duration_ms: 1008.206581
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9301.842881

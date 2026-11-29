@@ -62,7 +62,7 @@ def write_report(out, cases, requirements, metadata, run_failed):
     required = [case for case in cases if case["required"]]
     required_pass = sum(case["status"] == "PASS" for case in required)
     gate = "PASS" if required_pass == len(required) and not run_failed else "FAIL"
-    summary = f"GOAL 01 gate {gate} | Required PASS {required_pass}/{len(required)} | " + " | ".join(
+    summary = f"GOAL 01–02 gate {gate} | Required PASS {required_pass}/{len(required)} | " + " | ".join(
         f"{status} {counts[status]}" for status in STATUSES)
     linked = Counter(req for case in cases for req in case["requirements"])
     by_requirement = []
@@ -99,7 +99,7 @@ def write_report(out, cases, requirements, metadata, run_failed):
     scope = (f"RTM links {len(linked)}/{len(requirements)}. "
              f"Requirement verification remains {requirement_counts}. "
              "Feature-reference, offline fixture and physical observations are separate.")
-    md = ["# GOAL 01 regression", "", summary, "", context, "", scope, "",
+    md = ["# GOAL 01–02 regression", "", summary, "", context, "", scope, "",
           "| Case | Suite | Required | Status | Evidence | RTM |",
           "|---|---|---|---|---|---|"]
     for row in display:
@@ -107,10 +107,10 @@ def write_report(out, cases, requirements, metadata, run_failed):
                                     for key in ("id", "suite", "required", "status", "evidence", "requirements")) + " |")
     (out / "results.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     (out / "results.html").write_text(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><title>GOAL 01 regression</title>'
+        '<!doctype html><html lang="en"><meta charset="utf-8"><title>GOAL 01–02 regression</title>'
         '<style>body{font:1rem system-ui;margin:2rem}table{border-collapse:collapse}'
         'td,th{padding:.4rem;border:1px solid #999;text-align:left}</style>'
-        f"<h1>GOAL 01 regression</h1><p>{escape(summary)}</p><p>{escape(context)}</p>"
+        f"<h1>GOAL 01–02 regression</h1><p>{escape(summary)}</p><p>{escape(context)}</p>"
         f"<p>{escape(scope)}</p>{table(display, case_columns)}</html>\n", encoding="utf-8")
     print(summary)
     print(out)
@@ -120,10 +120,12 @@ def write_report(out, cases, requirements, metadata, run_failed):
 def main():
     out = HERE / "results"
     out.mkdir(exist_ok=True)
-    for name in ("unit.tap", "browser.tap", "results.json", "results.csv", "requirements.csv", "results.md", "results.html"):
+    for name in ("unit.tap", "browser.tap", "goal02-unit.tap", "goal02-browser.tap", "results.json", "results.csv", "requirements.csv", "results.md", "results.html"):
         (out / name).unlink(missing_ok=True)
     shutil.rmtree(out / "screens", ignore_errors=True)
     cases = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
+    goal02 = HERE.parent / "goal02"
+    cases.extend(json.loads((goal02 / "cases.json").read_text(encoding="utf-8")))
     with (ROOT / "docs/RTM.csv").open(newline="", encoding="utf-8-sig") as handle:
         requirements = list(csv.DictReader(handle))
     ids = {row["要求ID"] for row in requirements}
@@ -152,7 +154,17 @@ def main():
         out, "browser", HERE / "browser.test.cjs", browser_cases,
         "Chromium, Node.js or locked npm dependencies are unavailable" if not browser_ready else None,
     )
-    observations = unit_results | browser_results
+    common_results, common_failed = run_group(
+        out, "goal02-unit", goal02 / "common.test.mjs",
+        [case for case in cases if case["suite"] == "goal02-unit"],
+        "Node.js is unavailable" if not node else None,
+    )
+    xml_results, xml_failed = run_group(
+        out, "goal02-browser", goal02 / "route-browser.test.cjs",
+        [case for case in cases if case["suite"] == "goal02-browser"],
+        "Chromium, Node.js or locked npm dependencies are unavailable" if not browser_ready else None,
+    )
+    observations = unit_results | browser_results | common_results | xml_results
     for case in cases:
         if case["id"] in observations:
             status, evidence = observations[case["id"]]
@@ -171,7 +183,7 @@ def main():
         "browser": invoke([chromium, "--version"]).stdout.strip() if browser_ready else "unavailable",
         "system": platform.system() + " " + platform.machine(),
     }
-    return 0 if write_report(out, cases, requirements, metadata, unit_failed or browser_failed) == "PASS" else 1
+    return 0 if write_report(out, cases, requirements, metadata, unit_failed or browser_failed or common_failed or xml_failed) == "PASS" else 1
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { legacyEta } from "./common/eta.mjs";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabase-config.js";
 const APP_VERSION="0.6.4";
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
@@ -1238,7 +1239,7 @@ function getEffectiveSpeed(r,deviceSpeed){
 function calcForRole(r,pos,sp){
   if($("testMode").checked){
     const t=getTestValues(r);
-    const eta=Number.isFinite(t.speed)&&t.speed>0.01&&Number.isFinite(t.remaining)?t.remaining/t.speed:null;
+    const eta=legacyEta(t.remaining,t.speed,true);
     return{remaining:t.remaining,eta};
   }
   const rt=routes[r];
@@ -1246,13 +1247,13 @@ function calcForRole(r,pos,sp){
   const cur=projectPointToRoute(pos,rt),mer=projectPointToRoute(mergePoint,rt);
   if(!cur||!mer)return{remaining:null,eta:null};
   const remaining=Math.max(0,mer.s-cur.s);
-  const eta=Number.isFinite(sp)&&sp>.8?remaining/sp:null;
+  const eta=legacyEta(remaining,sp);
   return{remaining,eta};
 }
 
 function indoorTestDataForRole(r){
   const t=getTestValues(r);
-  const eta=Number.isFinite(t.speed)&&t.speed>0.01&&Number.isFinite(t.remaining)?t.remaining/t.speed:null;
+  const eta=legacyEta(t.remaining,t.speed,true);
   let lat=null,lng=null,heading=null;
 
   if(indoorRouteReady(false) && Number.isFinite(t.remaining)){

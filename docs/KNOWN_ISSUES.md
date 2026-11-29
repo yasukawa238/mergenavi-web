@@ -20,3 +20,6 @@
 |U17|任意クラウド保存と機密データ保護|承認済みデータのみ送信、保存とRealtime転送を区別|
 |U18|名称表記 MargeNavi / MergeNAVI|正式表記は今回の承認文に従いMargeNavi、既存コードは棚卸しで確認|
 
+## GOAL 02 更新
+
+U03 は A/B/C の骨格と時間GAP符号まで承認。距離GAP・C補間の正式方式、停止解除、到達判定は保留。U04 は Constant引継ぎ・先頭速度・Speed Limit上限が承認済み。U09 の演算暫定基準4項目は承認済み。経路距離モデル・許容誤差、実車計測・正式基準は引き続き保留。U05・U06・U07・U08 とホストCIは別途継続管理。[GOAL 02 未確定・BLOCKED一覧](../reports/goal02/open_issues.md)

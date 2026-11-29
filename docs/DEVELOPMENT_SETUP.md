@@ -30,3 +30,5 @@ GPS測位・エラー、Clipboard、Wake Lock、通知・音声・振動はブ�
 アカウントの利用枠、リポジトリ公開状態、ホストCI実行結果は GitHub API アクセス拒否のため未確認。手動ディスパッチと課金設定変更は行っていない。運用上の後戻りは開発ブランチで基盤コミットを revert する。DB移行や既存アプリの復旧作業は不要。
 
 [GitHub Actions の課金体系](https://docs.github.com/en/billing/concepts/product-billing/github-actions) · [手動ワークフローの条件](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+
+GOAL 02 以降、同じ集計コマンドで共通基盤14件を併せて実行する。単体だけを再現する場合は `node --test tests/goal02/common.test.mjs`、XML入出力のブラウザ試験は `node --test tests/goal02/route-browser.test.cjs`。
