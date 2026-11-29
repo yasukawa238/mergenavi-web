@@ -1,0 +1,50 @@
+name: GOAL 01 offline regression
+
+on:
+  push:
+    branches: [develop/phase1]
+  workflow_dispatch:
+    inputs:
+      free_quota_confirmed:
+        description: 'Confirm available included runner minutes and zero incremental cost'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goal01-offline-regression
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    if: >-
+      github.ref == 'refs/heads/develop/phase1' &&
+      ((github.event_name == 'push' && github.event.repository.visibility == 'public') ||
+       (github.event_name == 'workflow_dispatch' && inputs.free_quota_confirmed))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out regression branch and baseline history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install locked test tooling
+        run: |
+          node -e 'if (Number(process.versions.node.split(".")[0]) < 22) process.exit(1)'
+          npm --prefix tests/goal01 ci --ignore-scripts --no-audit --no-fund
+      - name: Run offline regression and aggregate results
+        shell: bash
+        run: |
+          export CHROMIUM_PATH="$(command -v chromium || command -v google-chrome)"
+          python3 tests/goal01/run.py
+      - name: Write job summary
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f tests/goal01/results/results.md ]]; then
+            cat tests/goal01/results/results.md >> "$GITHUB_STEP_SUMMARY"
+          fi
