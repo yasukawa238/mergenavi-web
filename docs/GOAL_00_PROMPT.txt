@@ -1,0 +1,1 @@
+対象リポジトリ yasukawa238/mergenavi-web のGOAL 00（既存機能・ソースコード棚卸し）を実施してください。承認済みのAGENTS.md、docs/REQUIREMENTS.md、docs/GOAL_00.md、docs/REVIEW.md、docs/KNOWN_ISSUES.mdを参照し、GOAL_00.mdの完了条件を満たす証跡付き成果物を提出してください。現行アプリの改変、main更新、本番接続・DB操作、費用発生、機密情報登録、未承認仕様の確定は禁止です。実行不能・資料不足を明記し、未確認を合格扱いしないでください。GOAL 00の成果を報告し、重大な未決事項とGOAL 01への移行条件を提示してください。
