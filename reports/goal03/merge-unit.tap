@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: M01 WGS84 route lengths against PROJ and query-independent length
+ok 1 - M01 WGS84 route lengths against PROJ and query-independent length
+  ---
+  duration_ms: 11.417818
+  type: 'test'
+  ...
+# {"route":"short","referenceM":14.351285525558326,"distance":14.351285525556952,"errorM":-1.3749001936957939e-12,"candidateM":0.01}
+# {"route":"long","referenceM":423435.8387133095,"distance":423435.83871331124,"errorM":1.7462298274040222e-9,"candidateM":4.234358387133096}
+# {"route":"curved","referenceM":50.89150243456883,"distance":50.89150243315398,"errorM":-1.4148469063002267e-9,"candidateM":0.01}
+# {"route":"crossing","referenceM":756.1180604608505,"distance":756.1180604608477,"errorM":-2.8421709430404007e-12,"candidateM":0.01}
+# {"route":"antimeridian","referenceM":1096.39364063912,"distance":1096.3936406391197,"errorM":-2.2737367544323206e-13,"candidateM":0.010963936406391199}
+# Subtest: M02 independent ENU station and deviation, ambiguous crossing and off-route
+ok 2 - M02 independent ENU station and deviation, ambiguous crossing and off-route
+  ---
+  duration_ms: 1.61962
+  type: 'test'
+  ...
+# {"stationErrorM":9.043772664085736e-7,"deviationErrorM":3.907985046680551e-14,"candidateM":0.01}
+# Subtest: M03 vehicle geometry, role independence and signed merge settings
+ok 3 - M03 vehicle geometry, role independence and signed merge settings
+  ---
+  duration_ms: 1.409081
+  type: 'test'
+  ...
+# Subtest: M04 plan ETA C across acceleration, stop and transition; target GAP and departure
+ok 4 - M04 plan ETA C across acceleration, stop and transition; target GAP and departure
+  ---
+  duration_ms: 1.335749
+  type: 'test'
+  ...
+# Subtest: M05 passage requires trusted contiguous forward observations in the same run
+ok 5 - M05 passage requires trusted contiguous forward observations in the same run
+  ---
+  duration_ms: 0.425824
+  type: 'test'
+  ...
+# Subtest: M06 settings lock, role permissions, fault suppression and distinct run reset
+ok 6 - M06 settings lock, role permissions, fault suppression and distinct run reset
+  ---
+  duration_ms: 0.727892
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 98.312945

@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: M07 desktop preview completes both vehicles and preserves synthetic-only network policy
+ok 1 - M07 desktop preview completes both vehicles and preserves synthetic-only network policy
+  ---
+  duration_ms: 1679.527961
+  type: 'test'
+  ...
+# Subtest: M08 mobile waiting scenarios suppress notices on disconnect and require fresh approval
+ok 2 - M08 mobile waiting scenarios suppress notices on disconnect and require fresh approval
+  ---
+  duration_ms: 1228.557928
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3311.863169
