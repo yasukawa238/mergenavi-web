@@ -2,21 +2,51 @@ TAP version 13
 # Subtest: M07 desktop preview completes both vehicles and preserves synthetic-only network policy
 ok 1 - M07 desktop preview completes both vehicles and preserves synthetic-only network policy
   ---
-  duration_ms: 1679.527961
+  duration_ms: 2365.697244
   type: 'test'
   ...
 # Subtest: M08 mobile waiting scenarios suppress notices on disconnect and require fresh approval
 ok 2 - M08 mobile waiting scenarios suppress notices on disconnect and require fresh approval
   ---
-  duration_ms: 1228.557928
+  duration_ms: 1640.925643
   type: 'test'
   ...
-1..2
-# tests 2
+# Subtest: M11 ETA compare, sector OFF and exclusive adjusted-terminal HMI
+ok 3 - M11 ETA compare, sector OFF and exclusive adjusted-terminal HMI
+  ---
+  duration_ms: 1045.189779
+  type: 'test'
+  ...
+# Subtest: M12 injected faults, invalid ETA, reason, cancellation and controlled recovery
+ok 4 - M12 injected faults, invalid ETA, reason, cancellation and controlled recovery
+  ---
+  duration_ms: 2280.114742
+  type: 'test'
+  ...
+# Subtest: M13 landscape route editing, import/export, chart, locale and theme
+ok 5 - M13 landscape route editing, import/export, chart, locale and theme
+  ---
+  duration_ms: 1329.901735
+  type: 'test'
+  ...
+# Subtest: M14 Run ID continuity, record export and restore settings without authorization
+ok 6 - M14 Run ID continuity, record export and restore settings without authorization
+  ---
+  duration_ms: 1594.936227
+  type: 'test'
+  ...
+# Subtest: M15 notification preflight, independent channels and successful main-side wait
+ok 7 - M15 notification preflight, independent channels and successful main-side wait
+  ---
+  duration_ms: 1217.050782
+  type: 'test'
+  ...
+1..7
+# tests 7
 # suites 0
-# pass 2
+# pass 7
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 3311.863169
+# duration_ms 11979.838674

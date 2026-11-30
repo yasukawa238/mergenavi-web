@@ -1,10 +1,10 @@
 # GOAL 01–03 regression
 
-GOAL 01–03 gate PASS | Required PASS 37/37 | PASS 37 | FAIL 0 | NOT_RUN 1 | BLOCKED 2
+GOAL 01–03 gate PASS | Required PASS 44/44 | PASS 44 | FAIL 0 | NOT_RUN 1 | BLOCKED 2
 
-2026-11-29T21:52:53.238616+00:00 | a06f62b8aec5e9072a1b832f04ba18292bde6bf2 | v24.22.3 | Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie) | Linux x86_64
+2026-11-30T10:25:25.943412+00:00 | 78e23c98bb51fe92e200af30847c8ccc99cbf6b2 | v24.22.3 | Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie) | Linux x86_64
 
-RTM links 58/141. Requirement verification remains {'NOT_RUN': 131, 'BLOCKED': 9, 'PASS': 1}. Feature-reference, offline fixture and physical observations are separate.
+RTM links 68/141. Requirement verification remains {'NOT_RUN': 131, 'BLOCKED': 9, 'PASS': 1}. Feature-reference, offline fixture and physical observations are separate.
 
 | Case | Suite | Required | Status | Evidence | RTM |
 |---|---|---|---|---|---|
@@ -48,3 +48,10 @@ RTM links 58/141. Requirement verification remains {'NOT_RUN': 131, 'BLOCKED': 9
 | M06 | goal03-unit | True | PASS | goal03-unit.tap | REQ-005-08 REQ-008-06 REQ-008-09 REQ-010-05 REQ-010-06 |
 | M07 | goal03-browser | True | PASS | goal03-browser.tap; screens/M07-complete.png; screens/M07-desktop.png | REQ-003-05 REQ-008-10 REQ-014-03 |
 | M08 | goal03-browser | True | PASS | goal03-browser.tap; screens/M08-abort.png; screens/M08-mobile.png | REQ-003-05 REQ-008-01 REQ-008-09 REQ-010-05 |
+| M09 | goal03-unit | True | PASS | goal03-unit.tap | REQ-008-07 REQ-010-05 REQ-010-10 |
+| M10 | goal03-unit | True | PASS | goal03-unit.tap | REQ-008-10 REQ-012-01 REQ-012-06 REQ-012-10 |
+| M11 | goal03-browser | True | PASS | goal03-browser.tap | REQ-006-01 REQ-007-09 REQ-008-03 REQ-008-08 REQ-014-07 |
+| M12 | goal03-browser | True | PASS | goal03-browser.tap | REQ-007-07 REQ-010-04 REQ-010-05 REQ-010-06 REQ-010-07 REQ-011-13 |
+| M13 | goal03-browser | True | PASS | goal03-browser.tap; screens/M13-editor.png | REQ-005-01 REQ-005-02 REQ-005-03 REQ-005-06 REQ-006-07 REQ-011-06 REQ-011-07 REQ-011-08 |
+| M14 | goal03-browser | True | PASS | goal03-browser.tap | REQ-008-09 REQ-008-10 REQ-011-05 REQ-012-01 REQ-012-06 |
+| M15 | goal03-browser | True | PASS | goal03-browser.tap | REQ-008-01 REQ-008-07 REQ-010-10 |

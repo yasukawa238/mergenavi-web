@@ -2,7 +2,7 @@ TAP version 13
 # Subtest: M01 WGS84 route lengths against PROJ and query-independent length
 ok 1 - M01 WGS84 route lengths against PROJ and query-independent length
   ---
-  duration_ms: 11.417818
+  duration_ms: 15.651666
   type: 'test'
   ...
 # {"route":"short","referenceM":14.351285525558326,"distance":14.351285525556952,"errorM":-1.3749001936957939e-12,"candidateM":0.01}
@@ -13,40 +13,52 @@ ok 1 - M01 WGS84 route lengths against PROJ and query-independent length
 # Subtest: M02 independent ENU station and deviation, ambiguous crossing and off-route
 ok 2 - M02 independent ENU station and deviation, ambiguous crossing and off-route
   ---
-  duration_ms: 1.61962
+  duration_ms: 2.00288
   type: 'test'
   ...
 # {"stationErrorM":9.043772664085736e-7,"deviationErrorM":3.907985046680551e-14,"candidateM":0.01}
 # Subtest: M03 vehicle geometry, role independence and signed merge settings
 ok 3 - M03 vehicle geometry, role independence and signed merge settings
   ---
-  duration_ms: 1.409081
+  duration_ms: 1.580491
   type: 'test'
   ...
 # Subtest: M04 plan ETA C across acceleration, stop and transition; target GAP and departure
 ok 4 - M04 plan ETA C across acceleration, stop and transition; target GAP and departure
   ---
-  duration_ms: 1.335749
+  duration_ms: 3.804159
   type: 'test'
   ...
 # Subtest: M05 passage requires trusted contiguous forward observations in the same run
 ok 5 - M05 passage requires trusted contiguous forward observations in the same run
   ---
-  duration_ms: 0.425824
+  duration_ms: 0.590003
   type: 'test'
   ...
 # Subtest: M06 settings lock, role permissions, fault suppression and distinct run reset
 ok 6 - M06 settings lock, role permissions, fault suppression and distinct run reset
   ---
-  duration_ms: 0.727892
+  duration_ms: 0.790308
   type: 'test'
   ...
-1..6
-# tests 6
+# Subtest: M09 optional notifications require support and preflight; failure stops all channels
+ok 7 - M09 optional notifications require support and preflight; failure stops all channels
+  ---
+  duration_ms: 1.359645
+  type: 'test'
+  ...
+# Subtest: M10 recording export separates immutable RAW, CALC and EVENT, and rejects incomplete success
+ok 8 - M10 recording export separates immutable RAW, CALC and EVENT, and rejects incomplete success
+  ---
+  duration_ms: 1.156553
+  type: 'test'
+  ...
+1..8
+# tests 8
 # suites 0
-# pass 6
+# pass 8
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 98.312945
+# duration_ms 115.526939
