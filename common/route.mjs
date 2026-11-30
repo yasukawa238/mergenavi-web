@@ -106,6 +106,13 @@ export function createRouteEditor(initialRoute) {
       route = next;
       return route;
     },
+    replace(next) {
+      if (!next?.points || next.model !== route.model) throw new TypeError('Route model mismatch');
+      past.push(route);
+      future.length = 0;
+      route = next;
+      return route;
+    },
     undo() {
       if (past.length) {
         future.push(route);

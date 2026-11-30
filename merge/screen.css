@@ -23,3 +23,16 @@ output { color: #9de4dc; }
 output[data-state="ABORT"], #error { color: #ffb3ae; }
 .toggle { display: flex; align-items: center; margin: .85rem 0; }
 dd { margin: 0; font-size: 1.3rem; }
+canvas { display: block; width: 100%; height: auto; border-radius: .35rem; margin: .6rem 0; }
+textarea { box-sizing: border-box; width: 100%; padding: .4rem; font: inherit; background: #0d141d; color: #edf3fa; }
+.actions { margin: .5rem 0; }
+nav a { color: #9de4dc; }
+#instruction, #output-banner { font-size: 1.2rem; font-weight: 700; }
+#route-error { color: #ffb3ae; }
+:root[data-theme="light"] { color-scheme: light; background: #eff5fa; color: #173042; }
+:root[data-theme="light"] section { background: white; border-color: #b6cbd8; }
+:root[data-theme="light"] input, :root[data-theme="light"] select { background: #f3f7fa; color: #173042; }
+:root[data-theme="light"] .mode, :root[data-theme="light"] output, :root[data-theme="light"] a,
+:root[data-theme="light"] #version { color: #115c58; }
+:root[data-theme="light"] output[data-state="ABORT"], :root[data-theme="light"] #error,
+:root[data-theme="light"] #route-error { color: #9b2725; }

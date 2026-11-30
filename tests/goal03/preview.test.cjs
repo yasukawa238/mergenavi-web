@@ -33,7 +33,7 @@ function request(url) {
   });
 }
 
-async function preview(viewport, callback) {
+async function preview(viewport, callback, initialize) {
   const context = await browser.newContext({ viewport, offline: true, serviceWorkers: 'block' });
   const blocked = [];
   const errors = [];
@@ -47,6 +47,7 @@ async function preview(viewport, callback) {
       return route.fulfill(await request(address));
     });
     await context.routeWebSocket('**/*', socket => { blocked.push('websocket'); return socket.close(); });
+    if (initialize) await context.addInitScript(initialize);
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.clock.install();
@@ -103,5 +104,165 @@ test('M08 mobile waiting scenarios suppress notices on disconnect and require fr
     await start(page, 'merge-waiting');
     await page.clock.runFor(13000);
     assert.equal(await state(page), 'COMPLETE');
+  });
+});
+
+test('M11 ETA compare, sector OFF and exclusive adjusted-terminal HMI', { timeout: 25000 }, async () => {
+  await preview({ width: 1100, height: 840 }, async page => {
+    await start(page, 'both-moving');
+    assert.match(await page.locator('#predictions').textContent(), /main A: [\d.]+ s \/ B: [\d.]+ s \/ C: [\d.]+ s/);
+    await page.locator('#terminal').selectOption('main');
+    assert.equal(await page.locator('#instruction').textContent(), '');
+    await page.locator('#terminal').selectOption('merge');
+    assert.equal(await page.locator('#instruction').textContent(), 'SPEED UP');
+    await click(page, 'abort');
+    assert.equal(await state(page), 'ABORT');
+    assert.equal(await page.locator('#instruction').textContent(), '');
+    assert.equal(await page.locator('#main-eta').textContent(), 'INVALID');
+    await page.locator('#terminal').selectOption('setup-desk');
+    await click(page, 'reset');
+    await page.locator('#settings details summary').click();
+    await page.locator('#sectors-enabled').uncheck();
+    await start(page, 'both-moving');
+    assert.match(await page.locator('#predictions').textContent(), /main A: [\d.]+ s \/ B: — \/ C: —/);
+    assert.match(await page.locator('#main-eta').textContent(), /^\d/);
+  });
+});
+
+test('M12 injected faults, invalid ETA, reason, cancellation and controlled recovery', { timeout: 35000 }, async () => {
+  await preview({ width: 840, height: 720 }, async page => {
+    for (const [fault, reason] of [
+      ['stale', 'stale'], ['accuracy', 'accuracy'], ['missing', 'missing'], ['clock', 'clock'],
+      ['off-route', 'off-route'], ['projection', 'projection-invalid'], ['notification', 'notification'],
+    ]) {
+      await start(page, 'main-waiting');
+      await page.locator('#fault').selectOption(fault);
+      await page.clock.runFor(fault === 'stale' ? 1400 : 250);
+      assert.equal(await state(page), 'ABORT', fault);
+      assert.match(await page.locator('#status').textContent(), new RegExp('INVALID / ' + reason));
+      assert.equal(await page.locator('#notice').textContent(), '');
+      assert.equal(await page.locator('#reset').isDisabled(), true);
+      await page.locator('#fault').selectOption('');
+      assert.equal(await state(page), 'ABORT');
+      await click(page, 'reset');
+      assert.equal(await state(page), 'SETUP');
+    }
+    await start(page, 'main-waiting');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.equal(await state(page), 'ABORT');
+    assert.match(await page.locator('#status').textContent(), /hidden/);
+  });
+});
+
+test('M13 landscape route editing, import/export, chart, locale and theme', { timeout: 25000 }, async () => {
+  await preview({ width: 844, height: 390 }, async page => {
+    await page.locator('#lang').selectOption('en');
+    await page.locator('#theme').selectOption('light');
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    assert.equal(await page.locator('h1').textContent(), 'Merge test preview');
+    await page.locator('#route-settings summary').first().click();
+    const original = await page.locator('#route-summary').textContent();
+    await page.locator('#route-text').fill('lat,lng\n0,0\n0,0.001\n0,0.002\n');
+    await click(page, 'route-import');
+    assert.notEqual(await page.locator('#route-summary').textContent(), original);
+    await click(page, 'route-undo');
+    assert.equal(await page.locator('#route-summary').textContent(), original);
+    await click(page, 'route-redo');
+    await click(page, 'route-reverse');
+    await click(page, 'route-move');
+    await page.locator('#point-lat').fill('0.00001');
+    await page.locator('#point-lng').fill('.0015');
+    await click(page, 'route-add');
+    assert.equal(await page.locator('#route-point option').count(), 4);
+    await click(page, 'route-remove');
+    assert.equal(await page.locator('#route-point option').count(), 3);
+    await click(page, 'route-undo');
+    assert.equal(await page.locator('#route-point option').count(), 4);
+    await page.locator('#route-format').selectOption('gpx');
+    const [file] = await Promise.all([page.waitForEvent('download'), click(page, 'route-export')]);
+    assert.equal(file.suggestedFilename(), 'route.gpx');
+    assert.match(await page.locator('#route-text').inputValue(), /<gpx /);
+    await page.locator('#map-style').selectOption('aerial');
+    await click(page, 'locate');
+    assert.match(await page.locator('#location').textContent(), /\d+\.\d+,/);
+    await page.locator('#axis').selectOption('time');
+    await page.locator('#route-settings summary').last().click();
+    await page.locator('#sector-json').fill('[{"id":"c","mode":"Constant","startM":0,"endM":30}]');
+    await page.locator('#sector-json').blur();
+    assert.equal(await page.locator('#route-error').textContent(), '');
+    await page.screenshot({ path: resolve(screens, 'M13-editor.png'), fullPage: true });
+  });
+});
+
+test('M14 Run ID continuity, record export and restore settings without authorization', { timeout: 25000 }, async () => {
+  const { readFile } = require('node:fs/promises');
+  await preview({ width: 1040, height: 880 }, async page => {
+    await page.locator('#session-id').fill('TRIAL-12');
+    await page.locator('#settings details summary').click();
+    await page.locator('#method').selectOption('A');
+    await click(page, 'save-settings');
+    await start(page, 'both-moving');
+    await page.clock.runFor(13000);
+    assert.equal(await state(page), 'COMPLETE');
+    await click(page, 'reset');
+    await start(page, 'main-waiting');
+    await click(page, 'abort');
+    const [file] = await Promise.all([page.waitForEvent('download'), click(page, 'download-records')]);
+    const [finished, aborted] = JSON.parse(await readFile(await file.path(), 'utf8'));
+    assert.equal(finished.sessionId, 'TRIAL-12');
+    assert.equal(aborted.sessionId, 'TRIAL-12');
+    assert.notEqual(finished.runId, aborted.runId);
+    assert.equal(finished.SUMMARY.result, 'complete');
+    assert.ok(Math.abs(finished.SUMMARY.actual.timeS - 2) <= .001);
+    assert.equal(aborted.SUMMARY.result, 'aborted');
+    assert.equal(aborted.SUMMARY.actual, null);
+    assert.ok(finished.RAW.some(row => row.participantId === 'main'));
+    assert.ok(finished.CALC.length > 0 && finished.EVENT.length > 0);
+    await page.reload();
+    await page.locator('#settings details summary').click();
+    await click(page, 'restore-settings');
+    assert.equal(await state(page), 'SETUP');
+    assert.equal(await page.locator('#start').isDisabled(), true);
+    assert.equal(await page.locator('#session-id').inputValue(), 'TRIAL-12');
+    assert.equal(await page.locator('#method').inputValue(), 'A');
+  });
+});
+
+test('M15 notification preflight, independent channels and successful main-side wait', { timeout: 25000 }, async () => {
+  await preview({ width: 1040, height: 880 }, async page => {
+    await page.locator('#settings details summary').click();
+    await page.locator('#screen-channel').uncheck();
+    await page.locator('#sound-channel').check();
+    await page.locator('#vibration-channel').check();
+    await page.locator('#scenario').selectOption('main-waiting');
+    await click(page, 'prepare');
+    assert.equal(await page.locator('#arm').isDisabled(), true);
+    await click(page, 'test-output');
+    await page.waitForFunction(() => !document.querySelector('#arm').disabled);
+    await click(page, 'arm');
+    await click(page, 'start');
+    assert.equal(await page.locator('#notice').textContent(), '');
+    await page.clock.runFor(15000);
+    assert.equal(await state(page), 'COMPLETE');
+    assert.deepEqual(await page.evaluate(() => window.outputCalls.filter(call => call !== 0)), ['beep', 180, 'beep', 180]);
+    assert.equal(await page.locator('#output-banner').textContent(), '');
+  }, () => {
+    window.outputCalls = [];
+    window.AudioContext = class {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      async resume() {}
+      createOscillator() { return { frequency: {}, connect: target => target,
+        start() { window.outputCalls.push('beep'); }, stop() {} }; }
+      createGain() { return { gain: {}, connect() {} }; }
+    };
+    Object.defineProperty(navigator, 'vibrate', { configurable: true,
+      value(value) { window.outputCalls.push(value); return true; },
+    });
   });
 });

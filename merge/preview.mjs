@@ -1,11 +1,14 @@
 import revision from './version.mjs';
-import { wgs84Enu, horizontalDistance, offsetPosition } from '../common/wgs84.mjs';
+import { wgs84Enu, horizontalDistance, offsetPosition, alongRoute } from '../common/wgs84.mjs';
 import { buildRoute, project } from '../common/route.mjs';
-import { buildProfile, profileEta } from '../common/profile.mjs';
+import { profileEta } from '../common/profile.mjs';
 import { createCommonRuntime } from '../common/runtime.mjs';
 import { correctedFix, departureAt, mergeGap, vehicles } from './settings.mjs';
 import { createPassageTracker } from './passage.mjs';
 import { createMergeSession } from './session.mjs';
+import { browserOutputs, createOutputs } from './outputs.mjs';
+import { createRecords } from './records.mjs';
+import { createWorkspace, download } from './workspace.mjs';
 
 const el = id => document.getElementById(id);
 const controller = 'setup-desk';
@@ -21,11 +24,24 @@ const targets = new Map(vehicles.map(id => [id, { route: routes.get(id), station
 const syntheticSpeed = 10;
 const transition = 'constant-acceleration-candidate';
 const channels = ['position', 'speed', 'heading', 'accuracy'];
-const plans = new Map(vehicles.map(id => {
-  const { route, stationM } = targets.get(id);
-  return [id, buildProfile({ lengthM: route.lengthM, initialMps: syntheticSpeed, limits: { accelMps2: 2, decelMps2: 2 },
-    sectors: [{ id: 'approach', mode: 'Constant', startM: 0, endM: stationM, etaMethod: 'C' }] })];
-}));
+const plans = new Map();
+const workspace = createWorkspace(routes, message => { el('route-error').textContent = message; });
+const records = createRecords();
+const outputOptions = () => Object.fromEntries(['screen', 'sound', 'vibration'].map(id => [id, el(id + '-channel').checked]));
+const channelOutputs = createOutputs(browserOutputs(
+  () => { el('output-banner').textContent = en() ? 'Simulated timing cue. Check surroundings yourself.' : '模擬タイミング通知。安全確認はご自身で。'; },
+  () => { el('output-banner').textContent = ''; },
+), outputOptions);
+const en = () => el('lang').value === 'en';
+let sessionId = 'LOCAL';
+const runPrefix = globalThis.crypto.randomUUID();
+let sectorEnabled = true;
+let recordedEvents = 0;
+let recordedStart = null;
+let finalizedRunId = null;
+let endPassages = {};
+const actor = () => el('terminal').value;
+const noFault = () => el('fault').value === '';
 let runNumber = 0;
 let runId;
 let clock = 0;
@@ -47,7 +63,14 @@ function addGeometryFields() {
   for (const car of vehicles) {
     for (const [name, text] of fields) {
       const label = document.createElement('label');
-      label.textContent = (car === 'main' ? '本線 ' : '合流 ') + text;
+      const nameLabel = document.createElement('span');
+      nameLabel.textContent = (car === 'main' ? '本線 ' : '合流 ') + text;
+      nameLabel.dataset.en = (car === 'main' ? 'Main ' : 'Merge ') + ({
+        length: 'length (m)', width: 'width (m)', antennaForward: 'antenna forward offset (m)',
+        antennaRight: 'antenna right offset (m)', pointForward: 'reference forward offset (m)',
+        pointRight: 'reference right offset (m)',
+      })[name];
+      label.append(nameLabel);
       const input = document.createElement('input');
       input.type = 'number';
       input.step = 'any';
@@ -76,19 +99,36 @@ function config() {
   };
 }
 
-function localRuntime(id) {
+function terminalRuntime(id) {
   return createCommonRuntime({
-    routes, projectionPolicy, flags: { sectors: true },
+    routes, projectionPolicy, flags: { sectors: sectorEnabled },
     quality: { profile: 'Standard', cyclesS: { acquire: .2, communicate: .2, calculate: .2, display: .2, log: .2 },
-      policy: { kind: 'synthetic', maxAgeS: 1, maxClockOffsetS: .1, maxSpeedMps: 20, maxAccuracyM: 2, maxJumpM: 8 },
+      policy: { kind: 'synthetic', maxAgeS: 1, maxClockOffsetS: .1, maxSpeedMps: 20, maxAccuracyM: 2, maxJumpM: 80 },
       participants: vehicles.map(vehicle => ({ id: vehicle,
         sources: Object.fromEntries(channels.map(channel => [channel, 'simulated-' + vehicle])),
       })),
-      sessionId: 'preview', runId: id, distanceM: horizontalDistance,
+      sessionId, runId: id, distanceM: horizontalDistance,
     },
   });
 }
-const session = createMergeSession(config(), localRuntime);
+function localRuntime(id, settings) {
+  const endpoints = settings.terminals.map(() => terminalRuntime(id));
+  const primary = endpoints[0];
+  const all = (method, args) => endpoints.map(endpoint => endpoint[method](...args)).every(Boolean);
+  return {
+    get state() { return primary.state; },
+    get events() { return primary.events; },
+    ingest: (...args) => all('ingest', args),
+    approve: (...args) => all('approve', args),
+    tick: (...args) => all('tick', args),
+    suppress: (...args) => endpoints.forEach(endpoint => endpoint.suppress(...args)),
+    evaluate: (...args) => primary.evaluate(...args),
+    schedule: (...args) => primary.schedule(...args),
+    drain: (...args) => primary.drain(...args),
+  };
+}
+const session = createMergeSession(config(), localRuntime, () => connected() && visible() && noFault());
+
 const seconds = value => value == null ? '—' : value.toFixed(2) + ' s';
 
 function pose(id) {
@@ -105,33 +145,42 @@ function pose(id) {
 }
 
 function ingest() {
-  if (!connected()) return;
+  const fault = el('fault').value;
+  if (!connected() || fault === 'stale') return;
   for (const id of vehicles) {
     const { stationM, speed } = pose(id);
     const bounded = Math.min(stationM, routes.get(id).lengthM - 0.01);
-    const heading = headings[id];
-    const { raw, corrected } = correctedFix(routePosition(id, bounded), heading, session.settings.geometry[id]);
+    const samplePose = alongRoute(routes.get(id), bounded);
+    const activeFault = id === session.settings.adjusted ? fault : '';
+    const heading = (samplePose.headingDeg + (activeFault === 'projection' ? 180 : 0)) % 360;
+    const input = activeFault === 'off-route' ? offsetPosition(samplePose.position, heading, 0, 20) : samplePose.position;
+    const { raw, corrected } = correctedFix(input, heading, session.settings.geometry[id]);
     const sample = value => ({ sourceId: 'simulated-' + id, value, acquiredAtS: clock, sentAtS: clock,
-      receivedAtS: clock, clockOffsetS: 0 });
-    const signals = { position: sample(corrected), speed: sample(speed), heading: sample(heading), accuracy: sample(.2) };
-    session.ingest({ participantId: id, runId, sessionId: 'preview', signals }, clock);
-    readings.set(id, { raw, corrected });
+      receivedAtS: clock, clockOffsetS: activeFault === 'clock' ? 2 : 0 });
+    const signals = { position: sample(corrected), speed: sample(activeFault === 'missing' ? null : speed),
+      heading: sample(heading), accuracy: sample(activeFault === 'accuracy' ? 30 : .2) };
+    const frame = { participantId: id, runId, sessionId, signals };
+    records.append(runId, 'RAW', { ...frame, raw, corrected });
+    if (!session.ingest(frame, clock)) return;
+    readings.set(id, { raw, corrected, heading, speed, stationM: bounded });
   }
 }
 
-function evaluate(id) {
+function evaluate(id, method = el('method').value) {
   if (trackers.get(id)?.record(id)) return null;
-  if (id === session.settings.waiting && released === null) return null;
+  const waiting = id === session.settings.waiting && released === null;
   return session.evaluate(id, targets.get(id), {
-    state: 'running', method: 'C', cTransition: transition, profile: plans.get(id), profileRoute: routes.get(id),
-  }, clock, connected(), visible())?.selected?.seconds ?? null;
+    state: waiting ? 'awaiting-start' : readings.get(id)?.speed === 0 ? 'stopped' : 'running',
+    method, automaticMethod: 'C', cTransition: transition, profile: plans.get(id), profileRoute: routes.get(id),
+  }, clock, connected(), visible());
 }
+const etaSeconds = value => value?.selected?.seconds ?? null;
 
 function prepareDeparture() {
   const waiting = session.settings.waiting;
   if (!waiting) return;
   const peer = vehicles.find(id => id !== waiting);
-  const peerEtaS = evaluate(peer);
+  const peerEtaS = etaSeconds(evaluate(peer));
   const travel = profileEta(plans.get(waiting), pose(waiting).stationM,
     targets.get(waiting).stationM, { measuredMps: 0, transition });
   plannedDeparture = departureAt({ peerArrivalS: peerEtaS === null ? null : clock + peerEtaS,
@@ -148,85 +197,217 @@ function collectPassages() {
   const passages = {};
   for (const id of vehicles) {
     const tracker = trackers.get(id);
-    const current = project(routes.get(id), readings.get(id).corrected, projectionPolicy, { headingDeg: headings[id] });
+    const current = project(routes.get(id), readings.get(id).corrected, projectionPolicy, { headingDeg: readings.get(id).heading });
     passages[id] = tracker.observe({ runId, participantId: id, timeS: clock, projection: current, normal: true });
   }
+  endPassages = Object.fromEntries(Object.entries(passages).filter(([, info]) => info));
   if (session.complete(clock, controller, connected(), visible(), passages)) {
     const { adjusted, reference, goalGapS, referenceMps } = session.settings;
+    channelOutputs.cancel();
     const actual = mergeGap(passages[adjusted].timeS, passages[reference].timeS, referenceMps);
     departureMessage = `実績 ${seconds(actual.timeS)} / ${actual.distanceM.toFixed(2)} m · 目標偏差 ${seconds(actual.timeS - goalGapS)}`;
   }
 }
 
+function pushRecord() {
+  const events = session.events;
+  for (const event of events.slice(recordedEvents)) if (event.runId) records.append(event.runId, 'EVENT', event);
+  recordedEvents = events.length;
+  if ((session.state === 'COMPLETE' || session.state === 'ABORT') && finalizedRunId !== runId) {
+    finalizedRunId = runId;
+    const { adjusted, reference, referenceMps, goalGapS } = session.settings;
+    const arrivals = Object.fromEntries(vehicles.map(id => [id, endPassages[id]?.timeS ?? null]));
+    const actual = mergeGap(arrivals[adjusted], arrivals[reference], referenceMps);
+    if (session.state === 'ABORT') channelOutputs.cancel();
+    for (const event of session.qualityEvents) records.append(runId, 'EVENT', { kind: 'quality', ...event });
+    records.finish(runId, { state: session.state, startedAtS: recordedStart, endedAtS: clock,
+      abortedAtS: session.state === 'ABORT' ? clock : null, reason: events.at(-1)?.reason,
+      arrivals, actual, targetErrorS: actual ? actual.timeS - goalGapS : null });
+  }
+}
+
 function render() {
+  if (['ARMED', 'RUNNING'].includes(session.state)) session.tick(clock, connected(), visible());
   const state = session.state;
+  const terminal = session.settings.terminals.find(t => t.id === actor());
   el('state').value = state;
   el('state').dataset.state = state;
   el('settings').disabled = state !== 'SETUP';
-  el('prepare').disabled = state !== 'SETUP';
-  el('arm').disabled = state !== 'READY';
-  el('start').disabled = state !== 'ARMED';
+  el('route-settings').disabled = state !== 'SETUP';
+  el('prepare').disabled = state !== 'SETUP' || actor() !== controller;
+  el('arm').disabled = state !== 'READY' || !channelOutputs.ready() || !connected() || !noFault() || actor() !== controller;
+  el('start').disabled = state !== 'ARMED' || actor() !== controller;
   el('abort').disabled = !['ARMED', 'RUNNING'].includes(state);
-  el('reset').disabled = !['ABORT', 'COMPLETE'].includes(state);
-  el('status').textContent = {
-    SETUP: '設定を確認して「準備」を押してください。',
-    READY: '設定と疑似通信を確認し、合成試験を承認してください。',
-    ARMED: '承認済み。開始操作を待っています。',
-    RUNNING: session.settings.waiting && released === null ? '片側発車待ち' : '疑似走行中',
-    ABORT: '試験を中断しました。再開にはリセットと再承認が必要です。',
-    COMPLETE: '両車の基準点通過を記録しました。',
-  }[state];
-  const main = state === 'RUNNING' ? evaluate('main') : null;
-  const merge = state === 'RUNNING' ? evaluate('merge') : null;
-  const gap = mergeGap(session.settings.adjusted === 'main' ? main : merge,
-    session.settings.adjusted === 'main' ? merge : main, session.settings.referenceMps);
-  el('main-eta').textContent = seconds(main);
-  el('merge-eta').textContent = seconds(merge);
-  el('gap').textContent = gap ? `${seconds(gap.timeS)} / ${gap.distanceM.toFixed(2)} m` : '—';
-  el('notice').textContent = state === 'ABORT' ? '' : (state === 'RUNNING' && plannedDeparture !== null && released === null
-    ? '模擬発車まで ' + seconds(Math.max(0, plannedDeparture - clock)) : departureMessage);
-  const rows = session.events.map(event => {
+  el('reset').disabled = !['ABORT', 'COMPLETE'].includes(state) || !connected() || !noFault() || actor() !== controller;
+  el('test-output').disabled = !['SETUP', 'READY'].includes(state);
+  el('run-identity').textContent = `Session ${sessionId} · Run ${state === 'SETUP' ? '—' : runId} · ${terminal?.role ?? '—'}`;
+  const ja = {SETUP:'設定を確認して「準備」を押してください。', READY:'設定と疑似通信を確認し、合成試験を承認してください。',
+    ARMED:'承認済み。開始操作を待っています。', RUNNING:'疑似走行中', ABORT:'異常停止。原因解消後にリセットと再承認が必要です。',
+    COMPLETE:'両車の基準点通過を記録しました。'};
+  const english = {SETUP:'Review settings and prepare.', READY:'Check the simulated link and approve.',
+    ARMED:'Approved. Waiting for start.', RUNNING:'Simulating vehicles.', ABORT:'Aborted. Clear the cause, reset and approve again.',
+    COMPLETE:'Both reference-point passages recorded.'};
+  el('status').textContent = (en() ? english : ja)[state] + (state === 'ABORT' ? ' INVALID / ' + session.events.at(-1)?.reason : '');
+  const comparisons = new Map(vehicles.map(id => [id, state === 'RUNNING' ? evaluate(id) : null]));
+  const selected = id => etaSeconds(comparisons.get(id));
+  const gap = mergeGap(selected(session.settings.adjusted), selected(session.settings.reference), session.settings.referenceMps);
+  const text = value => state === 'ABORT' ? 'INVALID' : seconds(value);
+  el('main-eta').textContent = text(selected('main'));
+  el('merge-eta').textContent = text(selected('merge'));
+  el('gap').textContent = gap ? `${seconds(gap.timeS)} / ${gap.distanceM.toFixed(2)} m` : state === 'ABORT' ? 'INVALID' : '—';
+  el('gap-target').textContent = (en() ? 'Target: ' : '目標：') + seconds(session.settings.goalGapS);
+  const delta = gap ? gap.timeS - session.settings.goalGapS : null;
+  el('gap-error').textContent = (en() ? 'Prediction error: ' : '予測偏差：') + text(delta);
+  el('predictions').textContent = vehicles.map(id => {
+    const values = comparisons.get(id);
+    return id + ' ' + ['A', 'B', 'C'].map(method => method + ': ' + text(values?.[method]?.seconds)).join(' / ');
+  }).join(' · ');
+  el('instruction').textContent = state === 'RUNNING' && terminal?.vehicle === session.settings.adjusted && delta !== null ?
+    Math.abs(delta) <= .5 ? 'KEEP' : delta > 0 ? 'SPEED UP' : 'SLOW DOWN' : '';
+  el('vehicle-states').textContent = vehicles.map(id => id + ': ' + (endPassages[id] ? 'PASSED' :
+    state !== 'RUNNING' ? '—' : id === session.settings.waiting && released === null ? 'WAITING' :
+      readings.get(id)?.speed === 0 ? 'STOPPED' : 'MOVING')).join(' · ');
+  el('notice').textContent = state === 'ABORT' ? '' : (state === 'RUNNING' && plannedDeparture !== null && released === null && outputOptions().screen
+    ? (en() ? 'Simulated departure in ' : '模擬発車まで ') + seconds(Math.max(0, plannedDeparture - clock)) : departureMessage);
+  const checks = [
+    ['Link', connected()], ['Input', noFault()],
+    ...channelOutputs.checklist().map(item => [item.name, item.enabled ? item.supported && item.checked : null]),
+  ];
+  el('checklist').replaceChildren(...checks.map(([name, ok]) => {
+    const row = document.createElement('li');
+    row.textContent = name + ': ' + (ok === null ? 'OFF' : ok ? 'OK' : 'CHECK');
+    return row;
+  }));
+  el('events').replaceChildren(...session.events.map(event => {
     const row = document.createElement('li');
     row.textContent = `${event.state} · ${event.reason} · ${event.runId ?? '—'}`;
     return row;
-  });
-  el('events').replaceChildren(...rows);
+  }));
+  if (state === 'RUNNING') records.append(runId, 'CALC', { atS: clock, forecasts: Object.fromEntries(comparisons),
+    forecastDepartureAtS: plannedDeparture, gap, errorS: delta });
+  pushRecord();
+  if (state !== 'SETUP') workspace.draw(readings, plans.get(workspace.vehicle()), Math.max(0, clock - (started ?? clock)));
 }
 
 el('version').textContent = 'GOAL 03 開発版 · ' + revision;
 el('prepare').onclick = () => {
   try {
     el('error').textContent = '';
-    if (!session.configure(config(), controller)) return;
-    runId = 'SIM-' + ++runNumber;
-    started = released = plannedDeparture = null;
+    const chosenSession = el('session-id').value.trim();
+    if (!/^[A-Za-z0-9_-]{1,24}$/.test(chosenSession)) throw new TypeError('Invalid Session ID');
+    const snapshot = workspace.snapshot();
+    if (!session.configure(config(), actor())) return;
+    if (session.settings.waiting && snapshot.get(session.settings.waiting).targetM < 40) {
+      throw new TypeError('Synthetic waiting trajectory needs 40 m before the reference point');
+    }
+    for (const [id, { route, plan, targetM }] of snapshot) {
+      routes.set(id, route);
+      plans.set(id, plan);
+      targets.set(id, { route, stationM: targetM });
+    }
+    sessionId = chosenSession;
+    sectorEnabled = el('sectors-enabled').checked;
+    runId = runPrefix + '-' + ++runNumber;
+    started = released = plannedDeparture = recordedStart = null;
+    endPassages = {};
     departureMessage = '';
     trackers = new Map(vehicles.map(id => [id, createPassageTracker({ runId, target: targets.get(id), maxIntervalS: .5 })]));
     readings = new Map();
-    if (session.prepare(runId, clock, controller)) ingest();
+    if (session.prepare(runId, clock, actor())) {
+      records.create(sessionId, runId, { settings: session.settings, sectorsEnabled: sectorEnabled,
+        routes: Object.fromEntries([...routes].map(([id, route]) => [id, route.points])),
+        planned: Object.fromEntries(plans) });
+      ingest();
+    }
   } catch (error) { el('error').textContent = error.message; }
   render();
 };
-el('arm').onclick = () => { session.arm(clock, controller, { confirmed: true, connected: connected(), visible: visible() }); render(); };
+el('arm').onclick = () => {
+  if (noFault() && channelOutputs.ready()) session.arm(clock, actor(), { confirmed: true, connected: connected(), visible: visible() });
+  render();
+};
 el('start').onclick = () => {
-  if (session.start(clock, controller, connected(), visible())) {
-    started = clock;
-    prepareDeparture();
+  if (session.start(clock, actor(), connected(), visible())) { started = recordedStart = clock; prepareDeparture(); }
+  render();
+};
+el('abort').onclick = () => { session.abort(clock, actor()); render(); };
+el('reset').onclick = () => {
+  if (session.reset(clock, actor())) {
+    departureMessage = '';
+    channelOutputs.clearChecks();
   }
   render();
 };
-el('abort').onclick = () => { session.abort(clock, controller); render(); };
-el('reset').onclick = () => { session.reset(clock, controller); departureMessage = ''; render(); };
 el('link').onchange = () => { if (!connected()) session.tick(clock, false, visible()); render(); };
-document.addEventListener('visibilitychange', () => { if (!visible()) session.tick(clock, connected(), false); render(); });
+el('terminal').onchange = render;
+el('fault').onchange = () => {
+  if (el('fault').value === 'notification') session.externalFault(clock, 'notification');
+  render();
+};
+el('test-output').onclick = async () => {
+  const good = await channelOutputs.test();
+  el('error').textContent = good ? '' : en() ? 'Notification preflight failed.' : '通知の動作確認に失敗しました。';
+  render();
+};
+for (const id of ['screen', 'sound', 'vibration']) el(id + '-channel').onchange = () => { channelOutputs.clearChecks(); render(); };
+document.addEventListener('visibilitychange', () => {
+  if (!visible()) { channelOutputs.clearChecks(); session.tick(clock, connected(), false); }
+  render();
+});
+el('locate').onclick = () => {
+  const id = workspace.vehicle();
+  const fix = readings.get(id)?.corrected ?? alongRoute(routes.get(id), 0).position;
+  el('location').textContent = fix.lat.toFixed(6) + ', ' + fix.lng.toFixed(6);
+};
+el('download-records').onclick = () => download('merge-records.json', 'application/json', JSON.stringify(records.snapshot(), null, 2));
+const storeFields = () => [...el('settings').querySelectorAll('input[id], select[id]')];
+el('save-settings').onclick = () => {
+  try {
+    const fields = Object.fromEntries(storeFields().map(input =>
+      [input.id, input.type === 'checkbox' ? input.checked : input.value]));
+    localStorage.setItem('merge-simulation-settings-v2', JSON.stringify({ fields, routes: workspace.persist() }));
+  } catch (error) { el('error').textContent = error.message; }
+};
+el('restore-settings').onclick = () => {
+  if (session.state !== 'SETUP') return;
+  try {
+    const saved = JSON.parse(localStorage.getItem('merge-simulation-settings-v2') ?? '{}');
+    if (saved.routes) workspace.restore(saved.routes);
+    for (const input of storeFields()) {
+      const value = saved.fields?.[input.id];
+      if (input.type === 'checkbox' && typeof value === 'boolean') input.checked = value;
+      if (input.type !== 'checkbox' && typeof value === 'string') input.value = value;
+    }
+    channelOutputs.clearChecks();
+  } catch (error) { el('error').textContent = error.message; }
+  render();
+};
+const textNodes = [...document.querySelectorAll('[data-en]')].map(node => [node, node.textContent]);
+el('lang').onchange = () => {
+  document.documentElement.lang = en() ? 'en' : 'ja';
+  for (const [node, ja] of textNodes) node.textContent = en() ? node.dataset.en : ja;
+  render();
+};
+const theme = () => { document.documentElement.dataset.theme = el('theme').value === 'auto' ?
+  (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : el('theme').value; };
+el('theme').onchange = theme;
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', theme);
+theme();
 setInterval(() => {
   clock = Math.round((clock + .2) * 5) / 5;
   if (!['READY', 'ARMED', 'RUNNING'].includes(session.state)) return;
   ingest();
   if (session.state === 'RUNNING') {
     if (session.notices(clock, connected(), visible()).includes('departure')) {
-      released = clock;
-      departureMessage = '発車の目安（模擬）';
+      const stopped = readings.get(session.settings.waiting)?.speed === 0;
+      const delivered = stopped && channelOutputs.deliver();
+      records.append(runId, 'EVENT', { kind: 'timing-cue', participantId: session.settings.waiting,
+        apiCallAtS: stopped ? clock : null, physicalOutputAtS: null, channels: outputOptions(), accepted: delivered });
+      if (!delivered) session.externalFault(clock, 'notification');
+      else {
+        released = clock;
+        if (outputOptions().screen) departureMessage = en() ? 'Simulated timing cue' : '発車の目安（模擬）';
+      }
     }
     collectPassages();
   } else if (session.state === 'ARMED') {

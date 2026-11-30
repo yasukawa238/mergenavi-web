@@ -129,3 +129,47 @@ test('M06 settings lock, role permissions, fault suppression and distinct run re
   assert.equal(session.abort(2, 'b'), true);
   assert.deepEqual(session.events.map(e => e.state), ['READY', 'ARMED', 'RUNNING', 'ABORT', 'SETUP', 'READY', 'ARMED', 'ABORT']);
 });
+
+test('M09 optional notifications require support and preflight; failure stops all channels', async () => {
+  const { createOutputs } = await import('../../merge/outputs.mjs');
+  const signals = [];
+  const selection = { screen: true, sound: true, vibration: false };
+  const fake = name => ({
+    supported: name !== 'vibration',
+    test: () => signals.push('test-' + name),
+    emit: () => { signals.push('emit-' + name); return name !== 'sound'; },
+    stop: () => signals.push('stop-' + name),
+  });
+  const output = createOutputs(Object.fromEntries(['screen', 'sound', 'vibration'].map(name => [name, fake(name)])), () => selection);
+  assert.equal(output.ready(), false);
+  assert.equal(await output.test(), true);
+  assert.equal(output.ready(), true);
+  assert.equal(output.deliver(), false);
+  assert.deepEqual(signals, ['test-screen', 'test-sound', 'emit-screen', 'emit-sound', 'stop-screen', 'stop-sound', 'stop-vibration']);
+  selection.vibration = true;
+  output.clearChecks();
+  assert.equal(await output.test(), false);
+  assert.equal(output.ready(), false);
+});
+
+test('M10 recording export separates immutable RAW, CALC and EVENT, and rejects incomplete success', async () => {
+  const { createRecords } = await import('../../merge/records.mjs');
+  const journal = createRecords();
+  journal.create('SESSION', 'first', { goalGapS: 1 });
+  const raw = { participantId: 'main', position: { lat: 5 } };
+  journal.append('first', 'RAW', raw);
+  raw.position.lat = 9;
+  journal.append('first', 'CALC', { etaS: 3 });
+  journal.append('first', 'EVENT', { reason: 'missing' });
+  journal.finish('first', { state: 'ABORT', actual: { timeS: 0, distanceM: 0 } });
+  journal.create('SESSION', 'second', { goalGapS: 1 });
+  journal.finish('second', { state: 'COMPLETE', arrivals: { main: 12 }, actual: { timeS: 0, distanceM: 0 } });
+  assert.equal(journal.append('first', 'RAW', raw), false);
+  const [first, second] = journal.snapshot();
+  assert.equal(first.RAW[0].position.lat, 5);
+  assert.equal(first.CALC[0].etaS, 3);
+  assert.equal(first.EVENT[0].reason, 'missing');
+  assert.equal(first.SUMMARY.result, 'aborted');
+  assert.equal(first.SUMMARY.actual, null);
+  assert.equal(second.SUMMARY.result, 'incomplete');
+});

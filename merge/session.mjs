@@ -2,7 +2,7 @@ import { nonnegative } from '../common/telemetry.mjs';
 import { mergeSettings } from './settings.mjs';
 
 // The owner supplies one local quality runtime per run. This controller only exposes simulation.
-export function createMergeSession(initialSettings, makeRuntime) {
+export function createMergeSession(initialSettings, makeRuntime, canReset = () => true) {
   let settings = mergeSettings(initialSettings);
   let state = 'SETUP';
   let run = null;
@@ -20,7 +20,8 @@ export function createMergeSession(initialSettings, makeRuntime) {
     return true;
   }
   const abort = (nowS, reason) => {
-    if (reason !== 'quality') run?.runtime.suppress(nowS, reason);
+    if (reason === 'quality') reason = run?.runtime.events.at(-1)?.reason ?? 'quality';
+    else run?.runtime.suppress(nowS, reason);
     return transition('ABORT', nowS, reason);
   };
   function healthy(nowS, connected, visible) {
@@ -85,6 +86,9 @@ export function createMergeSession(initialSettings, makeRuntime) {
       if (state !== 'RUNNING' || !healthy(nowS, connected, visible)) return [];
       return run.runtime.drain(nowS, true);
     },
+    externalFault(nowS, reason) {
+      return locked() && ['notification', 'missing', 'disconnected', 'hidden'].includes(reason) && abort(nowS, reason);
+    },
     abort(nowS, actor) { return locked() && hasTerminal(actor) && abort(nowS, 'manual-abort'); },
     complete(nowS, actor, connected, visible, passages) {
       if (state !== 'RUNNING' || !inControl(actor) || !healthy(nowS, connected, visible) ||
@@ -95,7 +99,7 @@ export function createMergeSession(initialSettings, makeRuntime) {
       return transition('COMPLETE', nowS, 'confirmed-passages');
     },
     reset(nowS, actor) {
-      if (!['ABORT', 'COMPLETE'].includes(state) || !inControl(actor) || !nonnegative(nowS)) return false;
+      if (!['ABORT', 'COMPLETE'].includes(state) || !inControl(actor) || !nonnegative(nowS) || !canReset()) return false;
       run = null;
       return transition('SETUP', nowS, 'manual-reset');
     },

@@ -7,3 +7,5 @@ RAW/CALC/EVENT/SUMMARYを分離。Session ID、Run ID、移動体ID、取得/送
 - 位置 `{lat,lng}` と方位は度。速度は m/s、加速度は m/s²、水平測位精度・経路距離は m。取得・送信・受信・時計補正は秒。時刻は既存UIのミリ秒形式から別途変換する。時計補正は受信側時計−取得側時計。
 - 各信号の `sourceId`、`value`、`acquiredAtS`、`sentAtS`、`receivedAtS`、`clockOffsetS` を保持。フレームにない信号は更新なし、付属値 `null` は明示欠損。0 は実測値。保管用 RAW と演算値・補正値・異常イベントを混在させない。
 - 経路の station はその経路オブジェクトに結び付ける。編集後は旧セクター・基準地点を再照合する。ログ保存方式と通信シリアライズは未確定。
+
+GOAL 03の合成記録はSession ID、Run ID、移動体IDで参照。RAWは入力と測位補正前後、CALCは選択前のA/B/Cと予測GAP・偏差・発車予定、EVENTは状態・異常・通知API時刻、SUMMARYは開始・終了・中断・通過・実績GAP・目標偏差。通知の物理出力時刻は未計測でnull。エクスポートしたJSONはGOAL 06の入口候補。

@@ -72,3 +72,11 @@ export const wgs84Enu = Object.freeze({
   xy: (point, origin) => localFrame(origin)(point),
   projectSegment,
 });
+
+export function alongRoute(route, stationM) {
+  const station = Math.max(0, Math.min(route.lengthM, stationM));
+  const segment = route.segments.find(s => station < s.stationM + s.distanceM) ?? route.segments.at(-1);
+  const line = geodesic.InverseLine(segment.start.lat, segment.start.lng, segment.end.lat, segment.end.lng);
+  const p = line.Position(station - segment.stationM);
+  return { position: { lat: p.lat2, lng: p.lon2 }, headingDeg: (p.azi2 + 360) % 360 };
+}

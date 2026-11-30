@@ -11,3 +11,7 @@ GOAL 00 の棚卸しの訂正。v0.6.4 の `deriveSpeed` は app.js:1117 に残�
 
 着手前15/15、変更後の必須回帰・共通試験29/29。
 [GOAL 02 回帰結果](../reports/goal02/regression_report.md) と [RTM更新](../reports/goal02/rtm_update.md) を参照。
+
+## GOAL 03 合流試験
+
+着手前の既存29件、補足反映後のローカル必須44件がPASS。通知の物理出力、実測精度、実車性能、開発クラウドは別管理。[試験証跡](../reports/goal03/test_results.md)
