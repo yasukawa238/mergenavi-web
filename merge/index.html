@@ -20,7 +20,23 @@
     </nav>
     <p id="version"></p>
   </header>
-  <section aria-labelledby="settings-title">
+  <section id="driver-hmi" aria-labelledby="driver-title">
+    <div class="driver-top"><h2 id="driver-title" data-en="Driver display">運転者画面</h2>
+      <button id="driver-details" type="button" aria-expanded="false" aria-controls="operator-settings operator-route operator-history" data-en="Details">詳細</button>
+    </div>
+    <div id="driver-state-bar"><span id="driver-state" role="status">SETUP</span><span id="driver-role"></span></div>
+    <div id="driver-command" role="status"><span id="driver-arrow" aria-hidden="true">—</span><strong id="driver-action">WAIT</strong></div>
+    <p id="driver-reason" role="alert" hidden></p>
+    <p id="driver-countdown" hidden><span data-en="Simulated departure in">模擬発車まで</span><strong id="driver-seconds"></strong></p>
+    <dl class="driver-metrics">
+      <div><dt data-en="GAP error">GAP偏差</dt><dd id="driver-gap">—</dd></div>
+      <div><dt id="driver-eta-label">ETA</dt><dd id="driver-eta">—</dd></div>
+    </dl>
+    <button id="driver-abort" type="button" disabled data-en="Abort">中断</button>
+    <canvas id="driver-map" width="680" height="220" aria-label="合成経路模式図"></canvas>
+    <ul class="route-legend"><li class="legend-main" data-en="Main">本線車</li><li class="legend-merge" data-en="Merge">合流車</li><li class="legend-reference" data-en="Reference">基準点</li><li class="legend-adjusted" data-en="Adjusted">調整対象</li></ul>
+  </section>
+  <section id="operator-settings" aria-labelledby="settings-title">
     <h2 id="settings-title" data-en="Test setup">試験設定</h2>
     <fieldset id="settings" class="fields">
       <label>Session ID<input id="session-id" maxlength="24" value="LOCAL"></label>
@@ -46,13 +62,14 @@
     </fieldset>
     <p id="error" role="alert"></p>
   </section>
-  <section aria-labelledby="route-title">
+  <section id="operator-route" aria-labelledby="route-title">
     <h2 id="route-title" data-en="Route and speed profile">経路・速度プロファイル</h2>
     <div class="fields">
       <label><span data-en="Map view">表示</span><select id="map-style"><option value="map" data-en="Map (synthetic)">地図（合成）</option><option value="aerial" data-en="Aerial-style (synthetic)">航空写真風（合成）</option></select></label>
       <label><span data-en="Route to edit">編集する経路</span><select id="route-vehicle"><option value="main" data-en="Main">本線車</option><option value="merge" data-en="Merge">合流車</option></select></label>
     </div>
     <canvas id="route-map" width="680" height="220" aria-label="合成経路と現在地"></canvas>
+    <ul class="route-legend"><li class="legend-main" data-en="Main">本線車</li><li class="legend-merge" data-en="Merge">合流車</li><li class="legend-reference" data-en="Reference">基準点</li><li class="legend-adjusted" data-en="Adjusted">調整対象</li></ul>
     <button type="button" id="locate" data-en="Simulated location">現在地（合成）</button><output id="location"></output>
     <fieldset id="route-settings">
       <details><summary data-en="Edit route and import/export">経路編集・入出力</summary>
@@ -83,7 +100,7 @@
     <p>青緑：計画 ／ 黄：実測（合成）</p><canvas id="profile-chart" width="680" height="150" aria-label="計画と実測の速度プロファイル"></canvas>
     <p id="route-error" role="alert"></p>
   </section>
-  <section aria-labelledby="run-title">
+  <section id="operator-run" aria-labelledby="run-title">
     <div class="section-title"><h2 id="run-title" data-en="Run state">試験状態</h2><output id="state" aria-live="polite">SETUP</output></div>
     <div class="fields">
       <label><span data-en="Terminal">操作端末</span><select id="terminal"><option value="setup-desk">SETUP</option><option value="main" data-en="Main">本線車</option><option value="merge" data-en="Merge">合流車</option></select></label>
@@ -107,7 +124,7 @@
     <p id="notice" aria-live="polite"></p><p id="output-banner" role="status"></p>
     <button id="download-records" data-en="Export test records">試験記録を保存</button>
   </section>
-  <section><h2 data-en="State history">状態履歴</h2><ol id="events"></ol></section>
+  <section id="operator-history"><h2 data-en="State history">状態履歴</h2><ol id="events"></ol></section>
 </main>
 </body>
 </html>

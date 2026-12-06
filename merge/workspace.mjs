@@ -1,6 +1,6 @@
 import { buildRoute, createRouteEditor } from '../common/route.mjs';
 import { importRoute, exportRoute } from '../common/route-io.mjs';
-import { wgs84Enu } from '../common/wgs84.mjs';
+import { alongRoute, wgs84Enu } from '../common/wgs84.mjs';
 import { buildProfile, profileAtTime, profileTimeline } from '../common/profile.mjs';
 
 const get = id => document.getElementById(id);
@@ -52,7 +52,7 @@ export function createWorkspace(initial, onError) {
     return plan;
   };
 
-  function draw(readings = new Map(), plan = null, clock = 0) {
+  function draw(readings = new Map(), plan = null, clock = 0, adjusted = value('adjusted')) {
     const map = get('route-map');
     const ctx = map.getContext('2d');
     ctx.fillStyle = value('map-style') === 'aerial' ? '#364838' : '#152632';
@@ -60,17 +60,64 @@ export function createWorkspace(initial, onError) {
     const points = [...editors.values()].flatMap(item => item.current().points);
     const minLng = Math.min(...points.map(p => p.lng)), maxLng = Math.max(...points.map(p => p.lng));
     const minLat = Math.min(...points.map(p => p.lat)), maxLat = Math.max(...points.map(p => p.lat));
-    const x = p => 18 + (map.width - 36) * (maxLng === minLng ? .5 : (p.lng - minLng) / (maxLng - minLng));
-    const y = p => 18 + (map.height - 36) * (maxLat === minLat ? .5 : (maxLat - p.lat) / (maxLat - minLat));
+    const x = p => 31 + (map.width - 62) * (maxLng === minLng ? .5 : (p.lng - minLng) / (maxLng - minLng));
+    const y = p => 24 + (map.height - 48) * (maxLat === minLat ? .5 : (maxLat - p.lat) / (maxLat - minLat));
+    const symbols = [];
+    const references = [];
     for (const [id, item] of editors) {
-      ctx.strokeStyle = ctx.fillStyle = id === 'main' ? '#84dfd8' : '#ffd78c';
-      ctx.lineWidth = 3;
+      const route = item.current();
+      const color = id === 'main' ? '#84dfd8' : '#ffd78c';
+      ctx.strokeStyle = ctx.fillStyle = color;
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      item.current().points.forEach((p, i) => i ? ctx.lineTo(x(p), y(p)) : ctx.moveTo(x(p), y(p)));
+      route.points.forEach((p, i) => i ? ctx.lineTo(x(p), y(p)) : ctx.moveTo(x(p), y(p)));
       ctx.stroke();
-      const position = readings.get(id)?.corrected;
-      if (position) { ctx.beginPath(); ctx.arc(x(position), y(position), 5, 0, Math.PI * 2); ctx.fill(); }
+      // Use a route-aligned arrow so the key still works when the route is reversed.
+      const [from, to] = route.points;
+      const angle = Math.atan2(y(to) - y(from), x(to) - x(from));
+      ctx.save();
+      ctx.translate((x(to) + x(from)) / 2, (y(to) + y(from)) / 2);
+      ctx.rotate(angle);
+      ctx.beginPath(); ctx.moveTo(-9, -7); ctx.lineTo(9, 0); ctx.lineTo(-9, 7); ctx.fill();
+      ctx.restore();
+      const targetM = route.points.length > 2 ? route.segments[0].distanceM : route.lengthM * .75;
+      const target = alongRoute(route, targetM).position;
+      if (!references.some(p => Math.hypot(x(p) - x(target), y(p) - y(target)) < 4)) references.push(target);
+      symbols.push({ id, color, point: readings.get(id)?.corrected ?? route.points[0] });
     }
+    for (const point of references) {
+      ctx.save();
+      ctx.translate(x(point), y(point));
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-6, -6, 12, 12);
+      ctx.strokeStyle = '#152632';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-6, -6, 12, 12);
+      ctx.restore();
+    }
+    const [first, second] = symbols;
+    const overlap = Math.hypot(x(first.point) - x(second.point), y(first.point) - y(second.point)) < 30;
+    for (const { id, color, point } of symbols) {
+      const mx = x(point) + (overlap ? (id === 'main' ? -13 : 13) : 0);
+      const my = y(point);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#152632';
+      ctx.lineWidth = 2;
+      if (id === 'main') {
+        ctx.beginPath(); ctx.arc(mx, my, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillRect(mx - 9, my - 9, 18, 18); ctx.strokeRect(mx - 9, my - 9, 18, 18);
+      }
+      if (id === adjusted) {
+        ctx.save();
+        ctx.strokeStyle = '#fff'; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(mx, my, 14, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    const driverMap = get('driver-map');
+    driverMap.getContext('2d').drawImage(map, 0, 0);
     const chart = get('profile-chart');
     const plot = chart.getContext('2d');
     plot.fillStyle = '#152632';

@@ -266,3 +266,45 @@ test('M15 notification preflight, independent channels and successful main-side 
     });
   });
 });
+
+test('M16 desktop monitor and mobile driver view; role, cue and abort remain visible', { timeout: 30000 }, async () => {
+  await preview({ width: 1280, height: 900 }, async page => {
+    await start(page, 'both-moving');
+    assert.equal(await page.locator('#driver-hmi').isVisible(), false);
+    assert.equal(await page.locator('#predictions').isVisible(), true);
+    assert.equal(await page.locator('#operator-route .route-legend li').count(), 4);
+    await page.screenshot({ path: resolve(screens, 'M16-pc-monitor.png'), fullPage: true });
+  });
+  await preview({ width: 390, height: 844 }, async page => {
+    assert.equal(await page.locator('#driver-hmi').isVisible(), true);
+    await start(page, 'both-moving');
+    await page.locator('#terminal').selectOption('merge');
+    assert.match(await page.locator('#driver-role').textContent(), /合流車.*調整対象/);
+    assert.equal(await page.locator('#driver-action').textContent(), 'SPEED UP');
+    assert.equal(await page.locator('#driver-arrow').textContent(), '↑');
+    assert.match(await page.locator('#driver-gap').textContent(), /^\+/);
+    assert.match(await page.locator('#driver-eta').textContent(), / s$/);
+    assert.equal(await page.locator('#predictions').isVisible(), false);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: resolve(screens, 'M16-mobile-driving.png') });
+    await click(page, 'driver-details');
+    assert.equal(await page.locator('#predictions').isVisible(), true);
+    await click(page, 'driver-details');
+    await click(page, 'driver-abort');
+    assert.equal(await page.locator('#driver-action').textContent(), 'ABORT');
+    assert.equal(await page.locator('#driver-eta').textContent(), 'INVALID');
+    assert.match(await page.locator('#driver-reason').textContent(), /中断/);
+    await page.screenshot({ path: resolve(screens, 'M16-mobile-abort.png') });
+    await page.locator('#terminal').selectOption('setup-desk');
+    await click(page, 'reset');
+    await start(page, 'merge-waiting');
+    await page.locator('#terminal').selectOption('merge');
+    assert.equal(await page.locator('#driver-action').textContent(), 'WAIT');
+    assert.equal(await page.locator('#driver-countdown').isVisible(), true);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: resolve(screens, 'M16-mobile-wait.png') });
+    await page.locator('#link').uncheck();
+    assert.equal(await page.locator('#driver-countdown').isVisible(), false);
+    assert.match(await page.locator('#driver-reason').textContent(), /切断/);
+  });
+});

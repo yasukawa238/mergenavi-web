@@ -36,3 +36,72 @@ nav a { color: #9de4dc; }
 :root[data-theme="light"] #version { color: #115c58; }
 :root[data-theme="light"] output[data-state="ABORT"], :root[data-theme="light"] #error,
 :root[data-theme="light"] #route-error { color: #9b2725; }
+
+#driver-hmi { display: none; }
+.route-legend { display: flex; flex-wrap: wrap; gap: .4rem .85rem; list-style: none; padding: 0; margin: .4rem 0 .8rem; font-size: .83rem; }
+.route-legend li { display: inline-flex; align-items: center; gap: .35rem; }
+.route-legend li::before { content: ''; display: inline-block; width: .7rem; height: .7rem; border: 1px solid #657789; }
+.legend-main::before { border-radius: 50%; background: #84dfd8; }
+.legend-merge::before { background: #ffd78c; }
+.legend-reference::before { transform: rotate(45deg) scale(.82); background: #fff; }
+.legend-adjusted::before { border: 2px dashed currentColor !important; border-radius: 50%; }
+#operator-run .section-title output { padding: .18rem .6rem; border: 1px solid currentColor; border-radius: .35rem; font-weight: 700; }
+
+@media (max-width: 700px), (max-width: 950px) and (pointer: coarse) {
+  main { width: calc(100% - 1.25rem); margin: .65rem auto 1.2rem; display: flex; flex-direction: column; }
+  header { margin-bottom: .35rem; }
+  header .mode { margin-bottom: .35rem; font-size: .85rem; }
+  header h1, header nav.actions, header #version, #operator-route, #operator-history,
+  #operator-run .metrics, #predictions, #gap-target, #gap-error, #vehicle-states, #instruction, #notice,
+  #checklist, #download-records, #operator-run .section-title, #run-identity { display: none; }
+  #operator-settings { order: 3; }
+  #operator-route { order: 4; }
+  #operator-history { order: 5; }
+  #operator-run { order: 2; }
+  #driver-hmi { display: block; order: 1; padding: .8rem; margin-bottom: .6rem; }
+  #driver-hmi:not([data-state="SETUP"]) ~ #operator-settings { display: none; }
+  body.driver-details-open header nav, body.driver-details-open #operator-route,
+  body.driver-details-open #operator-history, body.driver-details-open #predictions,
+  body.driver-details-open #gap-target, body.driver-details-open #vehicle-states,
+  body.driver-details-open #checklist, body.driver-details-open #download-records,
+  body.driver-details-open #run-identity, body.driver-details-open #notice,
+  body.driver-details-open #driver-hmi ~ #operator-settings { display: revert; }
+  body.driver-details-open header nav.actions { display: flex; }
+  .driver-top, #driver-state-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+  .driver-top h2 { margin: 0; }
+  #driver-state-bar { margin: .65rem 0; }
+  #driver-state, #driver-role { border-radius: .4rem; padding: .25rem .55rem; font-weight: 750; }
+  #driver-state { background: #234952; color: #e4fdfb; }
+  #driver-role { background: #43505e; color: white; font-size: .88rem; }
+  #driver-role[data-vehicle="main"] { background: #84dfd8; color: #10222a; }
+  #driver-role[data-vehicle="merge"] { background: #ffd78c; color: #372400; }
+  #driver-hmi[data-state="ABORT"] #driver-state { background: #913a3e; color: #fff; }
+  #driver-command { display: flex; gap: .55rem; align-items: center; justify-content: center; min-height: 5.2rem;
+    font-size: clamp(1.85rem, 8vw, 3.6rem); color: #e8f0f7; background: #29394a; border-radius: .55rem; }
+  #driver-command[data-action="SPEED UP"], #driver-command[data-action="KEEP"] { background: #16554e; }
+  #driver-command[data-action="SLOW DOWN"] { background: #70440e; }
+  #driver-command[data-action="ABORT"] { background: #913a3e; }
+  #driver-reason, #driver-countdown { padding: .5rem .65rem; border-radius: .4rem; margin: .6rem 0 0; font-weight: 700; }
+  #driver-reason { color: #fff; background: #913a3e; }
+  #driver-countdown { background: #ffd78c; color: #372400; }
+  #driver-seconds { margin-left: .65rem; font-size: 1.5rem; }
+  .driver-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .6rem 0; }
+  .driver-metrics > div { padding: .4rem .6rem; border: 1px solid #627991; border-radius: .4rem; }
+  .driver-metrics dt { font-size: .86rem; }
+  .driver-metrics dd { font-size: clamp(1.3rem, 6vw, 2.1rem); font-weight: 750; font-variant-numeric: tabular-nums; }
+  #driver-map { max-height: 130px; object-fit: contain; background: #152632; }
+  #operator-run .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #abort { min-height: 44px; }
+}
+
+#driver-abort { width: 100%; min-height: 44px; font-weight: 750; background: #ffb3ae; }
+#driver-abort:disabled { display: none; }
+
+@media (min-width: 1000px) {
+  main { width: min(84rem, calc(100% - 3rem)); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  header { grid-column: 1 / -1; margin-bottom: 0; }
+  #operator-settings { grid-column: 1; grid-row: 2; }
+  #operator-route { grid-column: 1; grid-row: 3; }
+  #operator-run { grid-column: 2; grid-row: 2 / span 2; }
+  #operator-history { grid-column: 1 / -1; grid-row: 4; }
+}

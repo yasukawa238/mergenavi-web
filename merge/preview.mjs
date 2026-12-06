@@ -226,6 +226,40 @@ function pushRecord() {
   }
 }
 
+const faultLabels = {
+  disconnected: '疑似通信の切断', stale: 'データの鮮度超過', accuracy: '測位精度の異常',
+  missing: '入力の欠損', clock: '時計ずれ', 'off-route': '経路からの逸脱',
+  'projection-invalid': '経路上の位置を特定できません', notification: '通知の異常',
+  hidden: '画面が非表示', 'manual-abort': '中断操作',
+};
+
+function renderDriver({ state, terminal, instruction, reason, delta, eta, countdown }) {
+  const action = state === 'ABORT' ? 'ABORT' : instruction || 'WAIT';
+  const car = terminal?.vehicle;
+  const adjusted = car && car === session.settings.adjusted;
+  const role = car === 'main' ? (en() ? 'Main' : '本線車') : car === 'merge' ? (en() ? 'Merge' : '合流車') : 'SETUP';
+  const put = (id, value) => { if (el(id).textContent !== value) el(id).textContent = value; };
+  el('driver-hmi').dataset.state = state;
+  el('driver-command').dataset.action = action;
+  el('driver-role').dataset.vehicle = car ?? '';
+  put('driver-state', state);
+  put('driver-role', [role, car && terminal.role, adjusted && (en() ? 'Adjusted' : '調整対象')].filter(Boolean).join(' · '));
+  put('driver-action', action);
+  put('driver-arrow', { 'SPEED UP': '↑', 'SLOW DOWN': '↓', KEEP: '→', WAIT: '—', ABORT: '!' }[action]);
+  put('driver-gap', state === 'ABORT' ? 'INVALID' : delta === null ? '—' : (delta > 0 ? '+' : '') + seconds(delta));
+  put('driver-eta-label', car ? role + ' ETA' : 'ETA');
+  put('driver-eta', state === 'ABORT' ? 'INVALID' : seconds(eta));
+  el('driver-reason').hidden = state !== 'ABORT';
+  put('driver-reason', state === 'ABORT' ? (en() ? reason : faultLabels[reason] ?? reason) : '');
+  el('driver-countdown').hidden = countdown === null;
+  put('driver-seconds', countdown === null ? '' : seconds(countdown));
+}
+
+el('driver-details').onclick = () => {
+  const open = document.body.classList.toggle('driver-details-open');
+  el('driver-details').setAttribute('aria-expanded', String(open));
+};
+
 function render() {
   if (['ARMED', 'RUNNING'].includes(session.state)) session.tick(clock, connected(), visible());
   const state = session.state;
@@ -238,6 +272,7 @@ function render() {
   el('arm').disabled = state !== 'READY' || !channelOutputs.ready() || !connected() || !noFault() || actor() !== controller;
   el('start').disabled = state !== 'ARMED' || actor() !== controller;
   el('abort').disabled = !['ARMED', 'RUNNING'].includes(state);
+  el('driver-abort').disabled = el('abort').disabled;
   el('reset').disabled = !['ABORT', 'COMPLETE'].includes(state) || !connected() || !noFault() || actor() !== controller;
   el('test-output').disabled = !['SETUP', 'READY'].includes(state);
   el('run-identity').textContent = `Session ${sessionId} · Run ${state === 'SETUP' ? '—' : runId} · ${terminal?.role ?? '—'}`;
@@ -269,6 +304,10 @@ function render() {
       readings.get(id)?.speed === 0 ? 'STOPPED' : 'MOVING')).join(' · ');
   el('notice').textContent = state === 'ABORT' ? '' : (state === 'RUNNING' && plannedDeparture !== null && released === null && outputOptions().screen
     ? (en() ? 'Simulated departure in ' : '模擬発車まで ') + seconds(Math.max(0, plannedDeparture - clock)) : departureMessage);
+  const countdown = state === 'RUNNING' && plannedDeparture !== null && released === null &&
+    terminal?.vehicle === session.settings.waiting && outputOptions().screen ? Math.max(0, plannedDeparture - clock) : null;
+  renderDriver({ state, terminal, instruction: el('instruction').textContent, reason: session.events.at(-1)?.reason ?? '',
+    delta, eta: terminal?.vehicle ? selected(terminal.vehicle) : null, countdown });
   const checks = [
     ['Link', connected()], ['Input', noFault()],
     ...channelOutputs.checklist().map(item => [item.name, item.enabled ? item.supported && item.checked : null]),
@@ -286,7 +325,8 @@ function render() {
   if (state === 'RUNNING') records.append(runId, 'CALC', { atS: clock, forecasts: Object.fromEntries(comparisons),
     forecastDepartureAtS: plannedDeparture, gap, errorS: delta });
   pushRecord();
-  if (state !== 'SETUP') workspace.draw(readings, plans.get(workspace.vehicle()), Math.max(0, clock - (started ?? clock)));
+  workspace.draw(state === 'SETUP' ? new Map() : readings, state === 'SETUP' ? null : plans.get(workspace.vehicle()),
+    Math.max(0, clock - (started ?? clock)), state === 'SETUP' ? el('adjusted').value : session.settings.adjusted);
 }
 
 el('version').textContent = 'GOAL 03 開発版 · ' + revision;
@@ -330,7 +370,7 @@ el('start').onclick = () => {
   if (session.start(clock, actor(), connected(), visible())) { started = recordedStart = clock; prepareDeparture(); }
   render();
 };
-el('abort').onclick = () => { session.abort(clock, actor()); render(); };
+el('abort').onclick = el('driver-abort').onclick = () => { session.abort(clock, actor()); render(); };
 el('reset').onclick = () => {
   if (session.reset(clock, actor())) {
     departureMessage = '';
@@ -340,6 +380,7 @@ el('reset').onclick = () => {
 };
 el('link').onchange = () => { if (!connected()) session.tick(clock, false, visible()); render(); };
 el('terminal').onchange = render;
+el('adjusted').onchange = render;
 el('fault').onchange = () => {
   if (el('fault').value === 'notification') session.externalFault(clock, 'notification');
   render();
