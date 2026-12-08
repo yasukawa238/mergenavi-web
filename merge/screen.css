@@ -105,3 +105,55 @@ nav a { color: #9de4dc; }
   #operator-run { grid-column: 2; grid-row: 2 / span 2; }
   #operator-history { grid-column: 1 / -1; grid-row: 4; }
 }
+
+@media (max-width: 700px), (max-width: 950px) and (pointer: coarse) {
+  .driver-gap-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .55rem;
+    margin: .65rem 0;
+  }
+  .driver-gap-panel .driver-metrics { grid-template-columns: 1fr; margin: 0; }
+  #driver-gauge {
+    display: grid;
+    grid-template-columns: 1.8rem minmax(0, 1fr);
+    gap: .45rem;
+    padding: .8rem .55rem;
+    border: 1px solid #627991;
+    border-radius: .4rem;
+  }
+  .driver-gauge-track {
+    position: relative;
+    border-radius: .4rem;
+    border: 1px solid #627991;
+    background: linear-gradient(to bottom, #317594, #29394a 50%, #8a601f);
+  }
+  .driver-gauge-track::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    inset-inline: -3px;
+    border-top: 2px solid #fff;
+  }
+  .driver-gauge-labels {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: start;
+    font-size: .8rem;
+    line-height: 1.15;
+  }
+  #driver-gauge-marker {
+    position: absolute;
+    z-index: 1;
+    inset-inline: -4px;
+    height: .65rem;
+    transform: translateY(-50%);
+    border: 2px solid #162431;
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 0 0 1px #fff;
+  }
+  #driver-gauge[data-available="false"] .driver-gauge-track { background: #43505e; }
+}
+.driver-gauge-labels small { display: block; font-size: .72rem; font-variant-numeric: tabular-nums; }

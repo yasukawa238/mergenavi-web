@@ -308,3 +308,24 @@ test('M16 desktop monitor and mobile driver view; role, cue and abort remain vis
     assert.match(await page.locator('#driver-reason').textContent(), /切断/);
   });
 });
+
+test('M17 mobile GAP gauge follows the driver perspective and clears on abort', { timeout: 25000 }, async () => {
+  await preview({ width: 390, height: 844 }, async page => {
+    const marker = page.locator('#driver-gauge-marker');
+    assert.equal(await marker.isVisible(), false);
+    await start(page, 'both-moving');
+    await page.locator('#terminal').selectOption('merge');
+    assert.equal(await marker.isVisible(), true);
+    const top = () => marker.evaluate(node => parseFloat(node.style.top));
+    assert.ok(await top() > 50);
+    assert.match(await page.locator('#driver-gap').textContent(), /後/);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: resolve(screens, 'M17-mobile-gap.png') });
+    await page.locator('#terminal').selectOption('main');
+    assert.ok(await top() < 50);
+    assert.match(await page.locator('#driver-gap').textContent(), /前/);
+    await click(page, 'driver-abort');
+    assert.equal(await marker.isVisible(), false);
+    assert.equal(await page.locator('#driver-gap').textContent(), 'INVALID');
+  });
+});

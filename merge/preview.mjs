@@ -246,7 +246,18 @@ function renderDriver({ state, terminal, instruction, reason, delta, eta, countd
   put('driver-role', [role, car && terminal.role, adjusted && (en() ? 'Adjusted' : '調整対象')].filter(Boolean).join(' · '));
   put('driver-action', action);
   put('driver-arrow', { 'SPEED UP': '↑', 'SLOW DOWN': '↓', KEEP: '→', WAIT: '—', ABORT: '!' }[action]);
-  put('driver-gap', state === 'ABORT' ? 'INVALID' : delta === null ? '—' : (delta > 0 ? '+' : '') + seconds(delta));
+  // ETA error is positive for a late arrival. Express it from this driver's side.
+  const gapError = state === 'RUNNING' && car && Number.isFinite(delta) ? (adjusted ? delta : -delta) : null;
+  const limitS = 5;
+  const marker = el('driver-gauge-marker');
+  marker.hidden = gapError === null;
+  el('driver-gauge').dataset.available = String(gapError !== null);
+  if (gapError !== null) marker.style.top = (50 + 50 * Math.max(-1, Math.min(1, gapError / limitS))) + '%';
+  else marker.style.removeProperty('top');
+  const direction = gapError > 0 ? (en() ? ' behind' : ' 後') :
+    gapError < 0 ? (en() ? ' ahead' : ' 前') : '';
+  put('driver-gap', state === 'ABORT' ? 'INVALID' : gapError === null ? '—' :
+    (gapError > 0 ? '+' : '') + seconds(gapError) + direction);
   put('driver-eta-label', car ? role + ' ETA' : 'ETA');
   put('driver-eta', state === 'ABORT' ? 'INVALID' : seconds(eta));
   el('driver-reason').hidden = state !== 'ABORT';
