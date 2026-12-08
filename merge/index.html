@@ -16,7 +16,7 @@
     <nav class="actions" aria-label="Home">
       <a href="#settings-title" data-en="Home / setup">ホーム・設定</a><a href="#run-title" data-en="Run monitor">試験モニター</a>
       <label>Language<select id="lang"><option value="ja">日本語</option><option value="en">English</option></select></label>
-      <label>Theme<select id="theme"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label>Theme<select id="theme"><option value="auto">System</option><option value="light" selected>Light</option><option value="dark">Dark</option></select></label>
     </nav>
     <p id="version"></p>
   </header>
@@ -33,7 +33,7 @@
       <div class="driver-gauge-track"><span id="driver-gauge-marker" hidden></span></div>
       <div class="driver-gauge-labels">
         <span><span data-en="Ahead of target">目標より前</span><small>−5 s</small></span>
-        <span data-en="Target · 0 s">目標 · 0 s</span>
+        <span><span data-en="Target · 0 s">目標 · 0 s</span><small id="driver-gauge-band"></small></span>
         <span><span data-en="Behind target">目標より後</span><small>+5 s</small></span>
       </div>
     </div>
@@ -60,6 +60,7 @@
       <details><summary data-en="Advanced settings">詳細設定</summary>
         <div class="fields">
           <label><span data-en="ETA method">ETA方式</span><select id="method"><option value="C">C</option><option value="A">A</option><option value="B">B</option><option value="auto">Auto</option></select></label>
+          <label><span data-en="GAP tolerance (± s)">GAP許容幅 (± 秒)</span><input id="gap-gauge-band" type="number" min="0" max="4.9" step="0.1" value="0.5" required></label>
           <label class="toggle"><input id="sectors-enabled" type="checkbox" checked><span data-en="Sector calculation">セクター演算</span></label>
           <label class="toggle"><input id="screen-channel" type="checkbox" checked><span data-en="Screen cue">画面通知</span></label>
           <label class="toggle"><input id="sound-channel" type="checkbox"><span data-en="Sound cue">音通知</span></label>

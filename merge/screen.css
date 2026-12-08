@@ -71,18 +71,19 @@ nav a { color: #9de4dc; }
   .driver-top h2 { margin: 0; }
   #driver-state-bar { margin: .65rem 0; }
   #driver-state, #driver-role { border-radius: .4rem; padding: .25rem .55rem; font-weight: 750; }
-  #driver-state { background: #234952; color: #e4fdfb; }
-  #driver-role { background: #43505e; color: white; font-size: .88rem; }
+  #driver-state { background: #a8eddb; color: #102f35; }
+  #driver-role { background: #e3eef8; color: #203653; font-size: .88rem; }
   #driver-role[data-vehicle="main"] { background: #84dfd8; color: #10222a; }
   #driver-role[data-vehicle="merge"] { background: #ffd78c; color: #372400; }
-  #driver-hmi[data-state="ABORT"] #driver-state { background: #913a3e; color: #fff; }
+  #driver-hmi[data-state="ABORT"] #driver-state { background: #ffaaaa; color: #570f18; }
   #driver-command { display: flex; gap: .55rem; align-items: center; justify-content: center; min-height: 5.2rem;
-    font-size: clamp(1.85rem, 8vw, 3.6rem); color: #e8f0f7; background: #29394a; border-radius: .55rem; }
-  #driver-command[data-action="SPEED UP"], #driver-command[data-action="KEEP"] { background: #16554e; }
-  #driver-command[data-action="SLOW DOWN"] { background: #70440e; }
-  #driver-command[data-action="ABORT"] { background: #913a3e; }
+    font-size: clamp(1.85rem, 8vw, 3.6rem); color: #142b43; background: #dfedfa; border-radius: .55rem; }
+  #driver-command[data-action="SPEED UP"] { background: #ffd189; }
+  #driver-command[data-action="KEEP"] { background: #91f2a9; }
+  #driver-command[data-action="SLOW DOWN"] { background: #a7dfff; }
+  #driver-command[data-action="ABORT"] { color: #570f18; background: #ffaaaa; }
   #driver-reason, #driver-countdown { padding: .5rem .65rem; border-radius: .4rem; margin: .6rem 0 0; font-weight: 700; }
-  #driver-reason { color: #fff; background: #913a3e; }
+  #driver-reason { color: #570f18; background: #ffb7b7; }
   #driver-countdown { background: #ffd78c; color: #372400; }
   #driver-seconds { margin-left: .65rem; font-size: 1.5rem; }
   .driver-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .6rem 0; }
@@ -126,14 +127,15 @@ nav a { color: #9de4dc; }
     position: relative;
     border-radius: .4rem;
     border: 1px solid #627991;
-    background: linear-gradient(to bottom, #317594, #29394a 50%, #8a601f);
+    background: linear-gradient(to bottom, #43b9ff 0%, #8cf5a0 calc(50% - var(--band-half, 5%)),
+      #8cf5a0 calc(50% + var(--band-half, 5%)), #ff4f5b 100%);
   }
   .driver-gauge-track::after {
     content: '';
     position: absolute;
     top: 50%;
     inset-inline: -3px;
-    border-top: 2px solid #fff;
+    border-top: 2px solid #18354a;
   }
   .driver-gauge-labels {
     display: flex;
@@ -157,3 +159,11 @@ nav a { color: #9de4dc; }
   #driver-gauge[data-available="false"] .driver-gauge-track { background: #43505e; }
 }
 .driver-gauge-labels small { display: block; font-size: .72rem; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 700px), (max-width: 950px) and (pointer: coarse) {
+  .driver-gap-panel:has(#driver-gauge[data-zone="target"]) .driver-metrics > div:first-child {
+    color: #12351c;
+    background: #b0f5bc;
+    border-color: #387c47;
+  }
+}

@@ -3,6 +3,7 @@ import { nonnegative, validPosition } from '../common/telemetry.mjs';
 
 export const vehicles = Object.freeze(['main', 'merge']);
 export const scenarios = Object.freeze(['both-moving', 'main-waiting', 'merge-waiting']);
+export const gapGaugeLimitS = 5;
 const roles = ['MASTER', 'FOLLOWER', 'SETUP'];
 
 function vehicleGeometry(value = {}) {
@@ -18,12 +19,13 @@ function vehicleGeometry(value = {}) {
 }
 
 export function mergeSettings(input) {
-  const { adjusted, scenario, terminals, goal, referenceMps, geometry = {} } = input;
+  const { adjusted, scenario, terminals, goal, referenceMps, gapGaugeBandS = .5, geometry = {} } = input;
   if (!vehicles.includes(adjusted) || !scenarios.includes(scenario) || !Array.isArray(terminals) ||
       !nonnegative(referenceMps) || referenceMps === 0 ||
       !['front', 'behind', 'same'].includes(goal?.position) ||
       !['time', 'distance'].includes(goal.unit) || !nonnegative(goal.magnitude) ||
       (goal.position === 'same' && goal.magnitude !== 0)) throw new TypeError('Invalid merge settings');
+  if (!nonnegative(gapGaugeBandS) || gapGaugeBandS >= gapGaugeLimitS) throw new RangeError('GAP gauge band must be at least 0 and below 5 s');
   const ids = new Set();
   const assigned = new Set();
   const groups = new Set();
@@ -42,7 +44,7 @@ export function mergeSettings(input) {
   const goalGapS = sign * (goal.unit === 'time' ? goal.magnitude : goal.magnitude / referenceMps);
   if (!Number.isFinite(goalGapS)) throw new RangeError('Target GAP overflow');
   return Object.freeze({
-    adjusted, reference: vehicles.find(vehicle => vehicle !== adjusted), scenario, referenceMps, goalGapS,
+    adjusted, reference: vehicles.find(vehicle => vehicle !== adjusted), scenario, referenceMps, goalGapS, gapGaugeBandS,
     goal: Object.freeze({ ...goal }),
     waiting: scenario === 'both-moving' ? null : scenario.split('-')[0],
     terminals: Object.freeze(connections),

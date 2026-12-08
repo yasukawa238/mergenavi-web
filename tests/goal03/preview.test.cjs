@@ -329,3 +329,20 @@ test('M17 mobile GAP gauge follows the driver perspective and clears on abort', 
     assert.equal(await page.locator('#driver-gap').textContent(), 'INVALID');
   });
 });
+
+test('M18 mobile gauge and KEEP use the same configurable tolerance', { timeout: 25000 }, async () => {
+  await preview({ width: 390, height: 844 }, async page => {
+    await page.locator('#settings summary').click();
+    assert.equal(await page.locator('#gap-gauge-band').inputValue(), '0.5');
+    await page.locator('#gap-gauge-band').fill('2.5');
+    await start(page, 'both-moving');
+    assert.equal(await page.locator('#gap-gauge-band').isDisabled(), true);
+    await page.locator('#terminal').selectOption('merge');
+    assert.equal(await page.locator('#driver-gauge').getAttribute('data-zone'), 'target');
+    assert.equal(await page.locator('#driver-gauge-band').textContent(), '±2.5 s');
+    assert.equal(await page.locator('#driver-action').textContent(), 'KEEP');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: resolve(screens, 'M18-mobile-green-band.png') });
+  });
+});

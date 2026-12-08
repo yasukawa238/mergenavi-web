@@ -3,7 +3,7 @@ import { wgs84Enu, horizontalDistance, offsetPosition, alongRoute } from '../com
 import { buildRoute, project } from '../common/route.mjs';
 import { profileEta } from '../common/profile.mjs';
 import { createCommonRuntime } from '../common/runtime.mjs';
-import { correctedFix, departureAt, mergeGap, vehicles } from './settings.mjs';
+import { correctedFix, departureAt, gapGaugeLimitS, mergeGap, vehicles } from './settings.mjs';
 import { createPassageTracker } from './passage.mjs';
 import { createMergeSession } from './session.mjs';
 import { browserOutputs, createOutputs } from './outputs.mjs';
@@ -93,6 +93,7 @@ function config() {
   return {
     adjusted: el('adjusted').value, scenario: el('scenario').value, referenceMps: number('reference'),
     goal: { position: el('position').value, unit: el('unit').value, magnitude: number('magnitude') },
+    gapGaugeBandS: number('gap-gauge-band'),
     geometry, terminals: [...vehicles.map(vehicle => ({
       id: vehicle, vehicle, role: vehicle === actuator ? 'MASTER' : 'FOLLOWER',
     })), { id: controller, role: 'SETUP' }],
@@ -248,11 +249,15 @@ function renderDriver({ state, terminal, instruction, reason, delta, eta, countd
   put('driver-arrow', { 'SPEED UP': '↑', 'SLOW DOWN': '↓', KEEP: '→', WAIT: '—', ABORT: '!' }[action]);
   // ETA error is positive for a late arrival. Express it from this driver's side.
   const gapError = state === 'RUNNING' && car && Number.isFinite(delta) ? (adjusted ? delta : -delta) : null;
-  const limitS = 5;
+  const gauge = el('driver-gauge');
+  const bandS = session.settings.gapGaugeBandS;
+  gauge.style.setProperty('--band-half', (50 * bandS / gapGaugeLimitS) + '%');
+  put('driver-gauge-band', '±' + bandS.toFixed(1) + ' s');
+  gauge.dataset.zone = gapError === null ? 'unavailable' : Math.abs(gapError) <= bandS ? 'target' : gapError < 0 ? 'early' : 'late';
   const marker = el('driver-gauge-marker');
   marker.hidden = gapError === null;
-  el('driver-gauge').dataset.available = String(gapError !== null);
-  if (gapError !== null) marker.style.top = (50 + 50 * Math.max(-1, Math.min(1, gapError / limitS))) + '%';
+  gauge.dataset.available = String(gapError !== null);
+  if (gapError !== null) marker.style.top = (50 + 50 * Math.max(-1, Math.min(1, gapError / gapGaugeLimitS))) + '%';
   else marker.style.removeProperty('top');
   const direction = gapError > 0 ? (en() ? ' behind' : ' 後') :
     gapError < 0 ? (en() ? ' ahead' : ' 前') : '';
@@ -309,7 +314,7 @@ function render() {
     return id + ' ' + ['A', 'B', 'C'].map(method => method + ': ' + text(values?.[method]?.seconds)).join(' / ');
   }).join(' · ');
   el('instruction').textContent = state === 'RUNNING' && terminal?.vehicle === session.settings.adjusted && delta !== null ?
-    Math.abs(delta) <= .5 ? 'KEEP' : delta > 0 ? 'SPEED UP' : 'SLOW DOWN' : '';
+    Math.abs(delta) <= session.settings.gapGaugeBandS ? 'KEEP' : delta > 0 ? 'SPEED UP' : 'SLOW DOWN' : '';
   el('vehicle-states').textContent = vehicles.map(id => id + ': ' + (endPassages[id] ? 'PASSED' :
     state !== 'RUNNING' ? '—' : id === session.settings.waiting && released === null ? 'WAITING' :
       readings.get(id)?.speed === 0 ? 'STOPPED' : 'MOVING')).join(' · ');
@@ -346,6 +351,7 @@ el('prepare').onclick = () => {
     el('error').textContent = '';
     const chosenSession = el('session-id').value.trim();
     if (!/^[A-Za-z0-9_-]{1,24}$/.test(chosenSession)) throw new TypeError('Invalid Session ID');
+    if (!el('gap-gauge-band').reportValidity()) return;
     const snapshot = workspace.snapshot();
     if (!session.configure(config(), actor())) return;
     if (session.settings.waiting && snapshot.get(session.settings.waiting).targetM < 40) {
