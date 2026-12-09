@@ -110,15 +110,19 @@ nav a { color: #9de4dc; }
 @media (max-width: 700px), (max-width: 950px) and (pointer: coarse) {
   .driver-gap-panel {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
     gap: .55rem;
     margin: .65rem 0;
   }
-  .driver-gap-panel .driver-metrics { grid-template-columns: 1fr; margin: 0; }
+  .driver-gap-panel .driver-metrics { grid-template-columns: 1fr; align-content: center; gap: .4rem; margin: 0; }
+  .driver-gap-panel .driver-metrics > div { padding: .35rem .45rem; }
+  .driver-gap-panel .driver-metrics dt { font-size: .75rem; }
+  .driver-gap-panel .driver-metrics dd { font-size: clamp(1rem, 4vw, 1.35rem); }
   #driver-gauge {
     display: grid;
-    grid-template-columns: 1.8rem minmax(0, 1fr);
-    gap: .45rem;
+    grid-template-columns: minmax(2.25rem, 35%) minmax(0, 1fr);
+    min-height: clamp(11rem, 26svh, 15rem);
+    gap: .65rem;
     padding: .8rem .55rem;
     border: 1px solid #627991;
     border-radius: .4rem;
@@ -142,14 +146,14 @@ nav a { color: #9de4dc; }
     flex-direction: column;
     justify-content: space-between;
     align-items: start;
-    font-size: .8rem;
-    line-height: 1.15;
+    font-size: .9rem;
+    line-height: 1.2;
   }
   #driver-gauge-marker {
     position: absolute;
     z-index: 1;
     inset-inline: -4px;
-    height: .65rem;
+    height: .85rem;
     transform: translateY(-50%);
     border: 2px solid #162431;
     border-radius: 1rem;
