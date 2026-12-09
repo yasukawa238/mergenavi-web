@@ -109,19 +109,13 @@ nav a { color: #9de4dc; }
 }
 
 @media (max-width: 700px), (max-width: 950px) and (pointer: coarse) {
-  .driver-gap-panel {
-    display: grid;
-    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-    gap: .55rem;
-    margin: .3rem 0 0;
-  }
-  .driver-gap-panel .driver-metrics { grid-template-columns: 1fr; align-content: center; gap: .4rem; margin: 0; }
-  .driver-gap-panel .driver-metrics > div { padding: .35rem .45rem; background: rgb(255 255 255 / 45%); }
-  .driver-gap-panel .driver-metrics dt { font-size: .75rem; }
-  .driver-gap-panel .driver-metrics dd { font-size: clamp(1rem, 4vw, 1.35rem); }
+  #driver-display .driver-metrics { gap: .4rem; margin: .45rem 0 0; }
+  #driver-display .driver-metrics > div { padding: .3rem .45rem; background: rgb(255 255 255 / 45%); }
+  #driver-display .driver-metrics dt { font-size: .75rem; }
+  #driver-display .driver-metrics dd { font-size: clamp(1rem, 4vw, 1.35rem); }
   #driver-gauge {
     display: grid;
-    grid-template-columns: minmax(2.25rem, 35%) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 3fr) minmax(5rem, 2fr);
     min-height: clamp(11rem, 26svh, 15rem);
     gap: .65rem;
     padding: .8rem .55rem;
