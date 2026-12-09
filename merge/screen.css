@@ -141,13 +141,13 @@ nav a { color: #9de4dc; }
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    align-items: end;
-    text-align: end;
-    font-size: .9rem;
+    align-items: center;
+    text-align: center;
+    font-size: .75rem;
     line-height: 1.2;
   }
   .driver-gauge-labels > span {
-    padding: .2rem .4rem;
+    padding: .15rem .35rem;
     border-radius: .3rem;
     color: #142b43;
     background: rgb(255 255 255 / 90%);
@@ -165,4 +165,4 @@ nav a { color: #9de4dc; }
   }
   #driver-gauge[data-available="false"] .driver-gauge-track { background: #43505e; }
 }
-.driver-gauge-labels small { display: block; font-size: .72rem; font-variant-numeric: tabular-nums; }
+.driver-gauge-labels small { display: block; font-size: .66rem; font-variant-numeric: tabular-nums; }
