@@ -25,3 +25,5 @@
 U03 は A/B/C の骨格と時間GAP符号まで承認。距離GAP・C補間の正式方式、停止解除、到達判定は保留。U04 は Constant引継ぎ・先頭速度・Speed Limit上限が承認済み。U09 の演算暫定基準4項目は承認済み。経路距離モデル・許容誤差、実車計測・正式基準は引き続き保留。U05・U06・U07・U08 とホストCIは別途継続管理。[GOAL 02 未確定・BLOCKED一覧](../reports/goal02/open_issues.md)
 
 GOAL 03では経路距離方式をWGS84と局所ENUとし、正式許容誤差は保留。GOAL 03の運用閾値、実機・Live連携は [未確定事項](../reports/goal03/open_issues.md) で追跡。
+
+GOAL 03.1-Aから ZIP-01 を追跡する。Git未導入またはZIP展開時の起動エラーを再現済み。Gで修正と試験、Iの候補配布をゲートとする。[監査](../reports/goal03_1/audit.md)
