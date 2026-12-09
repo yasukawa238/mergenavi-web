@@ -115,10 +115,8 @@ nav a { color: #9de4dc; }
   #driver-display .driver-metrics dd { font-size: clamp(1rem, 4vw, 1.35rem); }
   #driver-gauge {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(5rem, 2fr);
     min-height: clamp(11rem, 26svh, 15rem);
-    gap: .65rem;
-    padding: .8rem .55rem;
+    padding: .4rem;
     border: 1px solid currentColor;
     border-radius: .4rem;
   }
@@ -137,12 +135,22 @@ nav a { color: #9de4dc; }
     border-top: 2px solid #18354a;
   }
   .driver-gauge-labels {
+    position: absolute;
+    z-index: 2;
+    inset: .45rem .55rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    align-items: start;
+    align-items: end;
+    text-align: end;
     font-size: .9rem;
     line-height: 1.2;
+  }
+  .driver-gauge-labels > span {
+    padding: .2rem .4rem;
+    border-radius: .3rem;
+    color: #142b43;
+    background: rgb(255 255 255 / 90%);
   }
   #driver-gauge-marker {
     position: absolute;

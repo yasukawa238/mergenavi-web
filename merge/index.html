@@ -30,11 +30,13 @@
       <p id="driver-reason" role="alert" hidden></p>
       <p id="driver-countdown" hidden><span data-en="Simulated departure in">模擬発車まで</span><strong id="driver-seconds"></strong></p>
       <div id="driver-gauge" aria-hidden="true">
-        <div class="driver-gauge-track"><span id="driver-gauge-marker" hidden></span></div>
-        <div class="driver-gauge-labels">
-          <span><span data-en="Ahead of target">目標より前</span><small>−5 s</small></span>
-          <span><span data-en="Target · 0 s">目標 · 0 s</span><small id="driver-gauge-band"></small></span>
-          <span><span data-en="Behind target">目標より後</span><small>+5 s</small></span>
+        <div class="driver-gauge-track">
+          <span id="driver-gauge-marker" hidden></span>
+          <div class="driver-gauge-labels">
+            <span><span data-en="Ahead of target">目標より前</span><small>−5 s</small></span>
+            <span><span data-en="Target · 0 s">目標 · 0 s</span><small id="driver-gauge-band"></small></span>
+            <span><span data-en="Behind target">目標より後</span><small>+5 s</small></span>
+          </div>
         </div>
       </div>
       <dl class="driver-metrics">

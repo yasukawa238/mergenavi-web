@@ -349,6 +349,10 @@ test('M18 mobile gauge and KEEP use the same configurable tolerance', { timeout:
     assert.equal(gap.y, eta.y);
     assert.ok(gap.x < eta.x && gauge.y + gauge.height <= gap.y && eta.y + eta.height <= abort.y);
     assert.ok(gauge.width > gap.width + eta.width);
+    const track = panel.locator('.driver-gauge-track');
+    const labels = track.locator('.driver-gauge-labels');
+    assert.equal(await labels.isVisible(), true);
+    assert.ok((await track.boundingBox()).width >= gauge.width * .9);
     const background = () => panel.evaluate(node => getComputedStyle(node).backgroundColor);
     assert.equal(await background(), 'rgb(93, 227, 131)');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
