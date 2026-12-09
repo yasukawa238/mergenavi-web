@@ -259,8 +259,8 @@ function renderDriver({ state, terminal, instruction, reason, delta, eta, countd
   gauge.dataset.available = String(gapError !== null);
   if (gapError !== null) marker.style.top = (50 + 50 * Math.max(-1, Math.min(1, gapError / gapGaugeLimitS))) + '%';
   else marker.style.removeProperty('top');
-  const direction = gapError > 0 ? (en() ? ' behind' : ' 後') :
-    gapError < 0 ? (en() ? ' ahead' : ' 前') : '';
+  const direction = gapError > 0 ? (en() ? ' late' : ' 遅い') :
+    gapError < 0 ? (en() ? ' early' : ' 早い') : '';
   put('driver-gap', state === 'ABORT' ? 'INVALID' : gapError === null ? '—' :
     (gapError > 0 ? '+' : '') + seconds(gapError) + direction);
   put('driver-eta-label', car ? role + ' ETA' : 'ETA');

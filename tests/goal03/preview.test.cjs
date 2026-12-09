@@ -318,12 +318,12 @@ test('M17 mobile GAP gauge follows the driver perspective and clears on abort', 
     assert.equal(await marker.isVisible(), true);
     const top = () => marker.evaluate(node => parseFloat(node.style.top));
     assert.ok(await top() > 50);
-    assert.match(await page.locator('#driver-gap').textContent(), /後/);
+    assert.match(await page.locator('#driver-gap').textContent(), /遅い/);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: resolve(screens, 'M17-mobile-gap.png') });
     await page.locator('#terminal').selectOption('main');
     assert.ok(await top() < 50);
-    assert.match(await page.locator('#driver-gap').textContent(), /前/);
+    assert.match(await page.locator('#driver-gap').textContent(), /早い/);
     await click(page, 'driver-abort');
     assert.equal(await marker.isVisible(), false);
     assert.equal(await page.locator('#driver-gap').textContent(), 'INVALID');
