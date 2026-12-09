@@ -76,12 +76,13 @@ nav a { color: #9de4dc; }
   #driver-role[data-vehicle="main"] { background: #64d5cd; color: #10222a; }
   #driver-role[data-vehicle="merge"] { background: #ffc668; color: #372400; }
   #driver-hmi[data-state="ABORT"] #driver-state { background: #ff888e; color: #570f18; }
-  #driver-command { display: flex; gap: .55rem; align-items: center; justify-content: center; min-height: 5.2rem;
-    font-size: clamp(1.85rem, 8vw, 3.6rem); color: #142b43; background: #dfedfa; border-radius: .55rem; }
-  #driver-command[data-action="SPEED UP"] { background: #ffb849; }
-  #driver-command[data-action="KEEP"] { background: #5de383; }
-  #driver-command[data-action="SLOW DOWN"] { background: #72cbff; }
-  #driver-command[data-action="ABORT"] { color: #570f18; background: #ff888e; }
+  #driver-display { padding: .55rem; margin-bottom: .55rem; border-radius: .55rem; color: #142b43; background: #dfedfa; }
+  #driver-display[data-action="SPEED UP"] { background: #ffb849; }
+  #driver-display[data-action="KEEP"] { background: #5de383; }
+  #driver-display[data-action="SLOW DOWN"] { background: #72cbff; }
+  #driver-display[data-action="ABORT"] { color: #570f18; background: #ff888e; }
+  #driver-command { display: flex; gap: .55rem; align-items: center; justify-content: center; min-height: 4.5rem;
+    font-size: clamp(1.85rem, 8vw, 3.6rem); }
   #driver-reason, #driver-countdown { padding: .5rem .65rem; border-radius: .4rem; margin: .6rem 0 0; font-weight: 700; }
   #driver-reason { color: #570f18; background: #ffa0a5; }
   #driver-countdown { background: #ffc668; color: #372400; }
@@ -112,10 +113,10 @@ nav a { color: #9de4dc; }
     display: grid;
     grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
     gap: .55rem;
-    margin: .65rem 0;
+    margin: .3rem 0 0;
   }
   .driver-gap-panel .driver-metrics { grid-template-columns: 1fr; align-content: center; gap: .4rem; margin: 0; }
-  .driver-gap-panel .driver-metrics > div { padding: .35rem .45rem; }
+  .driver-gap-panel .driver-metrics > div { padding: .35rem .45rem; background: rgb(255 255 255 / 45%); }
   .driver-gap-panel .driver-metrics dt { font-size: .75rem; }
   .driver-gap-panel .driver-metrics dd { font-size: clamp(1rem, 4vw, 1.35rem); }
   #driver-gauge {
@@ -124,7 +125,7 @@ nav a { color: #9de4dc; }
     min-height: clamp(11rem, 26svh, 15rem);
     gap: .65rem;
     padding: .8rem .55rem;
-    border: 1px solid #627991;
+    border: 1px solid currentColor;
     border-radius: .4rem;
   }
   .driver-gauge-track {
@@ -163,11 +164,3 @@ nav a { color: #9de4dc; }
   #driver-gauge[data-available="false"] .driver-gauge-track { background: #43505e; }
 }
 .driver-gauge-labels small { display: block; font-size: .72rem; font-variant-numeric: tabular-nums; }
-
-@media (max-width: 700px), (max-width: 950px) and (pointer: coarse) {
-  .driver-gap-panel:has(#driver-gauge[data-zone="target"]) .driver-metrics > div:first-child {
-    color: #12351c;
-    background: #91eea6;
-    border-color: #387c47;
-  }
-}

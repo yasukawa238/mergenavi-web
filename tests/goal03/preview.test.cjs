@@ -340,9 +340,16 @@ test('M18 mobile gauge and KEEP use the same configurable tolerance', { timeout:
     await page.locator('#terminal').selectOption('merge');
     assert.equal(await page.locator('#driver-gauge').getAttribute('data-zone'), 'target');
     assert.equal(await page.locator('#driver-gauge-band').textContent(), '±2.5 s');
-    assert.equal(await page.locator('#driver-action').textContent(), 'KEEP');
+    const panel = page.locator('#driver-display');
+    assert.equal(await panel.locator('#driver-action').textContent(), 'KEEP');
+    assert.equal(await panel.locator('#driver-gauge').isVisible(), true);
+    const background = () => panel.evaluate(node => getComputedStyle(node).backgroundColor);
+    assert.equal(await background(), 'rgb(93, 227, 131)');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: resolve(screens, 'M18-mobile-green-band.png') });
+    await click(page, 'driver-abort');
+    assert.equal(await background(), 'rgb(255, 136, 142)');
+    assert.equal(await panel.locator('#driver-gauge-marker').isVisible(), false);
   });
 });

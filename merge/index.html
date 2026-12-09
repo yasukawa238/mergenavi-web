@@ -25,22 +25,24 @@
       <button id="driver-details" type="button" aria-expanded="false" aria-controls="operator-settings operator-route operator-history" data-en="Details">詳細</button>
     </div>
     <div id="driver-state-bar"><span id="driver-state" role="status">SETUP</span><span id="driver-role"></span></div>
-    <div id="driver-command" role="status"><span id="driver-arrow" aria-hidden="true">—</span><strong id="driver-action">WAIT</strong></div>
-    <p id="driver-reason" role="alert" hidden></p>
-    <p id="driver-countdown" hidden><span data-en="Simulated departure in">模擬発車まで</span><strong id="driver-seconds"></strong></p>
-    <div class="driver-gap-panel">
-    <div id="driver-gauge" aria-hidden="true">
-      <div class="driver-gauge-track"><span id="driver-gauge-marker" hidden></span></div>
-      <div class="driver-gauge-labels">
-        <span><span data-en="Ahead of target">目標より前</span><small>−5 s</small></span>
-        <span><span data-en="Target · 0 s">目標 · 0 s</span><small id="driver-gauge-band"></small></span>
-        <span><span data-en="Behind target">目標より後</span><small>+5 s</small></span>
+    <div id="driver-display" data-action="WAIT">
+      <div id="driver-command" role="status"><span id="driver-arrow" aria-hidden="true">—</span><strong id="driver-action">WAIT</strong></div>
+      <p id="driver-reason" role="alert" hidden></p>
+      <p id="driver-countdown" hidden><span data-en="Simulated departure in">模擬発車まで</span><strong id="driver-seconds"></strong></p>
+      <div class="driver-gap-panel">
+        <div id="driver-gauge" aria-hidden="true">
+          <div class="driver-gauge-track"><span id="driver-gauge-marker" hidden></span></div>
+          <div class="driver-gauge-labels">
+            <span><span data-en="Ahead of target">目標より前</span><small>−5 s</small></span>
+            <span><span data-en="Target · 0 s">目標 · 0 s</span><small id="driver-gauge-band"></small></span>
+            <span><span data-en="Behind target">目標より後</span><small>+5 s</small></span>
+          </div>
+        </div>
+        <dl class="driver-metrics">
+          <div><dt data-en="Predicted GAP error">予測GAP偏差</dt><dd id="driver-gap">—</dd></div>
+          <div><dt id="driver-eta-label">ETA</dt><dd id="driver-eta">—</dd></div>
+        </dl>
       </div>
-    </div>
-    <dl class="driver-metrics">
-      <div><dt data-en="Predicted GAP error">予測GAP偏差</dt><dd id="driver-gap">—</dd></div>
-      <div><dt id="driver-eta-label">ETA</dt><dd id="driver-eta">—</dd></div>
-    </dl>
     </div>
     <button id="driver-abort" type="button" disabled data-en="Abort">中断</button>
     <canvas id="driver-map" width="680" height="220" aria-label="合成経路模式図"></canvas>

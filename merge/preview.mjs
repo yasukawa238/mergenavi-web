@@ -241,7 +241,7 @@ function renderDriver({ state, terminal, instruction, reason, delta, eta, countd
   const role = car === 'main' ? (en() ? 'Main' : '本線車') : car === 'merge' ? (en() ? 'Merge' : '合流車') : 'SETUP';
   const put = (id, value) => { if (el(id).textContent !== value) el(id).textContent = value; };
   el('driver-hmi').dataset.state = state;
-  el('driver-command').dataset.action = action;
+  el('driver-display').dataset.action = action;
   el('driver-role').dataset.vehicle = car ?? '';
   put('driver-state', state);
   put('driver-role', [role, car && terminal.role, adjusted && (en() ? 'Adjusted' : '調整対象')].filter(Boolean).join(' · '));

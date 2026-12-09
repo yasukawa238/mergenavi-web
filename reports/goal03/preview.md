@@ -35,3 +35,5 @@ PC幅では設定・経路と試験モニターを並べ、ETA A/B/C、チェッ
 スマホ版はゲージの青・緑・赤と指示バナーを一段濃くした。主要な指示バナーの文字と背景のコントラスト比は6.16:1以上。配色は隔離ブラウザで確認した。[調整後の画面](screens/mobile-gap-saturated.png)
 
 スマホでは縦型GAPゲージを拡大し、予測GAP偏差と自車ETAを小さな補助表示にまとめた。[KEEP時の拡大ゲージ](screens/mobile-gap-large.png)
+
+スマホの指示と縦型ゲージは一つのパネルにまとめた。パネル全体がKEEPで緑、SPEED UPで橙、SLOW DOWNで青、WAITで淡い青、ABORTで赤になる。指示の文字と矢印でも状態を確認できる。[KEEP時の一体型パネル](screens/mobile-gap-integrated.png)
