@@ -1,6 +1,7 @@
 import { buildRoute, createRouteEditor } from '../common/route.mjs';
 import { importRoute, exportRoute } from '../common/route-io.mjs';
 import { alongRoute, wgs84Enu } from '../common/wgs84.mjs';
+import { createGsiMap } from './gsi-map.mjs';
 import { buildProfile, profileAtTime, profileTimeline } from '../common/profile.mjs';
 
 const get = id => document.getElementById(id);
@@ -25,6 +26,11 @@ export function createWorkspace(initial, onError) {
   const inputs = () => ({ lat: Number(value('point-lat')), lng: Number(value('point-lng')) });
   const select = get('route-point');
   const axes = get('axis');
+  const gsi = createGsiMap(point => {
+    if (get('route-settings').disabled) return;
+    get('point-lat').value = point.lat.toFixed(8);
+    get('point-lng').value = point.lng.toFixed(8);
+  });
   const attempted = action => () => {
     try { action(); onError(''); } catch (error) { onError(error.message); }
   };
@@ -118,6 +124,13 @@ export function createWorkspace(initial, onError) {
     }
     const driverMap = get('driver-map');
     driverMap.getContext('2d').drawImage(map, 0, 0);
+    gsi?.draw([...editors].map(([id, item]) => {
+      const route = item.current();
+      let sectors = [];
+      try { sectors = JSON.parse(savedSectors[id]?.trim() || '[]'); } catch { /* Editor reports invalid JSON. */ }
+      if (!Array.isArray(sectors)) sectors = [];
+      return { id, route, sectors, reading: readings.get(id)?.corrected };
+    }), adjusted);
     const chart = get('profile-chart');
     const plot = chart.getContext('2d');
     plot.fillStyle = '#152632';

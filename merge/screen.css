@@ -166,3 +166,6 @@ nav a { color: #9de4dc; }
   #driver-gauge[data-available="false"] .driver-gauge-track { background: #43505e; }
 }
 .driver-gauge-labels small { display: block; font-size: .66rem; font-variant-numeric: tabular-nums; }
+
+#gsi-map { height: clamp(16rem, 50svh, 30rem); background: #e9eef1; margin-block: .5rem; }
+#gsi-map.leaflet-container { color: #192a36; }

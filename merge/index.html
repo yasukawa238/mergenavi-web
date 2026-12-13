@@ -81,6 +81,15 @@
       <label><span data-en="Map view">表示</span><select id="map-style"><option value="map" data-en="Map (synthetic)">地図（合成）</option><option value="aerial" data-en="Aerial-style (synthetic)">航空写真風（合成）</option></select></label>
       <label><span data-en="Route to edit">編集する経路</span><select id="route-vehicle"><option value="main" data-en="Main">本線車</option><option value="merge" data-en="Merge">合流車</option></select></label>
     </div>
+    <div id="gsi-controls" hidden>
+      <p>地理院タイル表示モード · 走行データは合成</p>
+      <p>表示範囲からタイル番号を作成して国土地理院に送ります。GPSや経路ファイルの内容は送信しません。機微な場所への移動は避けてください。</p>
+      <label class="toggle"><input id="gsi-enable" type="checkbox">外部の地理院タイルを読み込む</label>
+      <label>地理院タイル<select id="gsi-layer"><option value="std">標準地図</option><option value="seamlessphoto">航空写真</option></select></label>
+      <p id="gsi-status" role="status"></p>
+      <div id="gsi-map" aria-label="地理院地図と経路"></div>
+      <p>地図上の選択で緯度・経度を入力し、経路編集の「追加」または「移動」で反映します。破線は速度セクターです。</p>
+    </div>
     <canvas id="route-map" width="680" height="220" aria-label="合成経路と現在地"></canvas>
     <ul class="route-legend"><li class="legend-main" data-en="Main">本線車</li><li class="legend-merge" data-en="Merge">合流車</li><li class="legend-reference" data-en="Reference">基準点</li><li class="legend-adjusted" data-en="Adjusted">調整対象</li></ul>
     <button type="button" id="locate" data-en="Simulated location">現在地（合成）</button><output id="location"></output>

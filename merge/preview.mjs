@@ -14,7 +14,7 @@ const el = id => document.getElementById(id);
 const controller = 'setup-desk';
 const headings = { main: 90, merge: 0 };
 const targetMeters = { main: 90, merge: 110 };
-const center = { lat: 0, lng: 0 };
+const center = document.body.dataset.gsiMap === 'true' ? { lat: 36.1045, lng: 140.0853 } : { lat: 0, lng: 0 };
 const projectionPolicy = { ambiguityM: 0.03, maxDeviationM: 4, headingToleranceDeg: 45, maxStationDeltaM: 12 };
 const starts = new Map(vehicles.map(id => [id, offsetPosition(center, headings[id] + 180, targetMeters[id], 0)]));
 const routePosition = (id, stationM) => offsetPosition(starts.get(id), headings[id], stationM, 0);

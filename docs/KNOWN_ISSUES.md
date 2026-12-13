@@ -27,3 +27,5 @@ U03 は A/B/C の骨格と時間GAP符号まで承認。距離GAP・C補間の�
 GOAL 03では経路距離方式をWGS84と局所ENUとし、正式許容誤差は保留。GOAL 03の運用閾値、実機・Live連携は [未確定事項](../reports/goal03/open_issues.md) で追跡。
 
 GOAL 03.1-Aから ZIP-01 を追跡する。Git未導入またはZIP展開時の起動エラーを再現済み。Gで修正と試験、Iの候補配布をゲートとする。[監査](../reports/goal03_1/audit.md)
+
+ZIP-01〜04のPythonサーバー起動は修正・隔離検証済み。Windows BAT実行は未確認。[ZIP修正・手順](../reports/goal03_1/zip_fix.md)

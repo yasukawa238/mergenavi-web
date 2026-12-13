@@ -120,7 +120,7 @@ def write_report(out, cases, requirements, metadata, run_failed):
 def main():
     out = HERE / "results"
     out.mkdir(exist_ok=True)
-    for name in ("unit.tap", "browser.tap", "goal02-unit.tap", "goal02-browser.tap", "goal03-unit.tap", "goal03-browser.tap", "results.json", "results.csv", "requirements.csv", "results.md", "results.html"):
+    for name in ("unit.tap", "browser.tap", "goal02-unit.tap", "goal02-browser.tap", "goal03-unit.tap", "goal03-browser.tap", "goal03-zip.tap", "results.json", "results.csv", "requirements.csv", "results.md", "results.html"):
         (out / name).unlink(missing_ok=True)
     shutil.rmtree(out / "screens", ignore_errors=True)
     cases = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
@@ -176,7 +176,12 @@ def main():
         [case for case in cases if case["suite"] == "goal03-browser"],
         "Chromium, Node.js or locked npm dependencies are unavailable" if not browser_ready else None,
     )
-    observations = unit_results | browser_results | common_results | xml_results | merge_results | preview_results
+    zip_results, zip_failed = run_group(
+        out, "goal03-zip", goal03 / "zip.test.mjs",
+        [case for case in cases if case["suite"] == "goal03-zip"],
+        "Node.js is unavailable" if not node else None,
+    )
+    observations = unit_results | browser_results | common_results | xml_results | merge_results | preview_results | zip_results
     for case in cases:
         if case["id"] in observations:
             status, evidence = observations[case["id"]]
@@ -194,7 +199,7 @@ def main():
         "browser": invoke([chromium, "--version"]).stdout.strip() if browser_ready else "unavailable",
         "system": platform.system() + " " + platform.machine(),
     }
-    return 0 if write_report(out, cases, requirements, metadata, any((unit_failed, browser_failed, common_failed, xml_failed, merge_failed, preview_failed))) == "PASS" else 1
+    return 0 if write_report(out, cases, requirements, metadata, any((unit_failed, browser_failed, common_failed, xml_failed, merge_failed, preview_failed, zip_failed))) == "PASS" else 1
 
 
 if __name__ == "__main__":

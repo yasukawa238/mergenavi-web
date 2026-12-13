@@ -10,11 +10,11 @@ const { launch } = require('../goal01/browser.cjs');
 let server, origin, browser;
 const screens = resolve(__dirname, '../goal01/results/screens');
 before(async () => {
-  server = spawn('python3', ['tools/merge_preview.py', '--port', '0'], {
+  server = spawn('python3', ['tools/merge_preview.py', '--port', '0', '--gsi-map', '--gsi-tile-access-confirmed'], {
     cwd: resolve(__dirname, '../..'), stdio: ['ignore', 'pipe', 'ignore'],
   });
   const [first] = await once(server.stdout, 'data');
-  origin = new URL(first.toString().trim()).origin;
+  origin = new URL(first.toString().split('\n')[0].trim()).origin;
   assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
   browser = await launch();
   await mkdir(screens, { recursive: true });
@@ -33,13 +33,16 @@ function request(url) {
   });
 }
 
-async function preview(viewport, callback, initialize) {
-  const context = await browser.newContext({ viewport, offline: true, serviceWorkers: 'block' });
+async function preview(viewport, callback, initialize, options = {}) {
+  const context = await browser.newContext({ viewport, offline: true, serviceWorkers: 'block', ...options.device });
   const blocked = [];
   const errors = [];
   try {
     await context.route('**/*', async route => {
       const address = new URL(route.request().url());
+      if (options.tile && route.request().method() === 'GET' && /^https:\/\/maps\.gsi\.go\.jp\/xyz\/(std|seamlessphoto)\/\d+\/\d+\/\d+\.(png|jpg)$/.test(address.href)) {
+        return options.tile(route, address);
+      }
       if (address.origin !== origin || route.request().method() !== 'GET') {
         blocked.push(address.origin);
         return route.abort();
@@ -51,7 +54,7 @@ async function preview(viewport, callback, initialize) {
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.clock.install();
-    await page.goto(origin + '/');
+    await page.goto(origin + (options.path ?? '/'));
     await page.waitForFunction(() => document.querySelector('#version').textContent.includes('GOAL 03'));
     await callback(page);
     assert.deepEqual(errors, []);
@@ -361,5 +364,110 @@ test('M18 mobile gauge and KEEP use the same configurable tolerance', { timeout:
     await click(page, 'driver-abort');
     assert.equal(await background(), 'rgb(255, 136, 142)');
     assert.equal(await panel.locator('#driver-gauge-marker').isVisible(), false);
+  });
+});
+
+const tilePixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1EAAAAASUVORK5CYII=', 'base64');
+
+test('T01 B01 GSI layers, map controls and editable route at desktop and touch widths', { timeout: 30000 }, async () => {
+  for (const [viewport, device, name] of [
+    [{ width: 1200, height: 900 }, {}, 'pc'],
+    [{ width: 390, height: 844 }, { hasTouch: true, isMobile: true }, 'mobile'],
+  ]) {
+    const tiles = [];
+    await preview(viewport, async page => {
+      if (device.isMobile) await click(page, 'driver-details');
+      assert.equal(tiles.length, 0, 'No tiles before explicit consent');
+      await page.locator('#gsi-enable').check();
+      await page.waitForFunction(() => document.querySelector('#gsi-status').textContent.includes('表示中'));
+      assert.ok(tiles.some(url => url.pathname.includes('/std/')));
+      await page.locator('#gsi-layer').selectOption('seamlessphoto');
+      await page.waitForFunction(() => document.querySelector('.leaflet-tile-loaded[src*="seamlessphoto"]'));
+      assert.ok(tiles.some(url => url.pathname.includes('/seamlessphoto/')));
+      await page.waitForFunction(() => {
+        const map = document.querySelector('#gsi-map').getBoundingClientRect();
+        return [...document.querySelectorAll('#gsi-map .leaflet-overlay-pane path')].some(path => {
+          const route = path.getBoundingClientRect();
+          return route.width > 0 && route.left >= map.left && route.right <= map.right &&
+            route.top >= map.top && route.bottom <= map.bottom;
+        });
+      });
+      await page.locator('#gsi-controls').screenshot({ path: resolve(screens, 'T01-map-' + name + '.png') });
+      await page.locator('.leaflet-control-zoom-in').click();
+      assert.ok(tiles.length > 0);
+      const zoomed = await page.locator('#gsi-map').boundingBox();
+      assert.ok(zoomed.width > 220);
+      await page.clock.runFor(500);
+      const pane = page.locator('#gsi-map .leaflet-map-pane');
+      const offset = () => pane.evaluate(element => element.style.transform);
+      const previous = await offset();
+      const x = Math.floor(zoomed.x + zoomed.width / 2);
+      const y = Math.floor(zoomed.y + 90);
+      if (device.hasTouch) {
+        const cdp = await page.context().newCDPSession(page);
+        try {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+          for (const delta of [12, 30, 55]) {
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + delta, y }] });
+            await page.clock.runFor(30);
+          }
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } finally { await cdp.detach(); }
+      } else {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 55, y, { steps: 6 });
+        await page.mouse.up();
+      }
+      await page.clock.runFor(500);
+      assert.notEqual(await offset(), previous, 'Drag pans the map');
+      await page.locator('#route-settings summary').first().click();
+      const original = await page.locator('#point-lat').inputValue();
+      if (device.hasTouch) await page.locator('#gsi-map').tap({ position: { x: 95, y: 90 } });
+      else await page.locator('#gsi-map').click({ position: { x: 95, y: 90 } });
+      assert.notEqual(await page.locator('#point-lat').inputValue(), original);
+      await click(page, 'route-add');
+      assert.equal(await page.locator('#route-point option').count(), 4);
+      await click(page, 'route-undo');
+      assert.equal(await page.locator('#route-point option').count(), 3);
+      await click(page, 'route-redo');
+      await click(page, 'route-reverse');
+      await page.locator('#route-settings summary').last().click();
+      await page.locator('#sector-json').fill('[{"id":"map-c","mode":"Constant","startM":0,"endM":20}]');
+      await page.locator('#sector-json').blur();
+      assert.ok(await page.locator('#gsi-map path[stroke-dasharray="6 5"]').count());
+      assert.match(await page.locator('.leaflet-control-attribution').textContent(), /国土地理院/);
+    }, () => Object.defineProperty(navigator, 'onLine', { get: () => true }), {
+      path: '/map', device, tile(route, address) {
+        tiles.push(address);
+        assert.equal(route.request().headers().referer, undefined);
+        return route.fulfill({ status: 200, contentType: 'image/png', body: tilePixel });
+      },
+    });
+  }
+});
+
+test('T02 B02 tile failure and offline events preserve isolated controls and run records', { timeout: 25000 }, async () => {
+  await preview({ width: 1180, height: 900 }, async page => {
+    await page.locator('#gsi-enable').check();
+    await page.waitForFunction(() => document.querySelector('#gsi-status').textContent.includes('表示できません'));
+    await page.evaluate(() => {
+      const select = document.querySelector('#gsi-layer');
+      select.add(new Option('Forbidden', 'https://not-allowed.invalid'));
+      select.value = 'https://not-allowed.invalid';
+      select.dispatchEvent(new Event('change'));
+    });
+    assert.match(await page.locator('#gsi-status').textContent(), /許可されていない/);
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+    assert.equal(await page.locator('#gsi-enable').isChecked(), false);
+    assert.match(await page.locator('#gsi-status').textContent(), /切断/);
+    await start(page, 'both-moving');
+    await click(page, 'abort');
+    assert.equal(await state(page), 'ABORT');
+    const [download] = await Promise.all([page.waitForEvent('download'), click(page, 'download-records')]);
+    assert.equal(download.suggestedFilename(), 'merge-records.json');
+    assert.equal((await request(origin + '/supabase-config.js')).status, 404);
+  }, () => Object.defineProperty(navigator, 'onLine', { get: () => true }), {
+    path: '/map', tile: route => route.fulfill({ status: 503 }),
   });
 });
