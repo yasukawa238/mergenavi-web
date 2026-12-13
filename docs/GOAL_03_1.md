@@ -19,3 +19,7 @@ Aの調査・計画・資料保存に続き、**Bの実装・隔離検証とZIP�
 [Aの監査結果](../reports/goal03_1/audit.md) · [B〜I詳細計画](../reports/goal03_1/integration_plan.md) · [試験計画](../reports/goal03_1/test_plan.md) · [承認事項](../reports/goal03_1/approval_required.md)
 
 [Bの試験結果](../reports/goal03_1/b_test_results.md) · [ZIP／Windowsの手順](../reports/goal03_1/zip_fix.md) · [C移行案](../reports/goal03_1/c_plan.md)
+
+## 03.1-R 統合再設計
+
+基準 `abb9d70debee52196d8ecf1efc7d7588d0f6dcba`。従来Cloud版の進化として一本化を承認。Rでは監査・設計／試験の案まで。合成操作版、53件、B・ZIP/BATを維持する。C〜Iは [改訂計画案](../reports/goal03_1/revised_integration_plan.md) をレビュー後に進める。[再利用監査](../reports/goal03_1/reuse_audit.md) · [比較案](../reports/goal03_1/architecture_options.md)
