@@ -1,0 +1,27 @@
+name: Isolated synthetic Supabase preflight
+on:
+  push:
+    tags: ['ci-ephemeral-supabase-preflight-20261216-01']
+permissions:
+  contents: read
+concurrency:
+  group: synthetic-supabase-preflight
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: >-
+      github.repository == 'yasukawa238/mergenavi-web' &&
+      github.event.repository.visibility == 'public' &&
+      github.event.created && !github.event.deleted &&
+      github.ref == 'refs/tags/ci-ephemeral-supabase-preflight-20261216-01' &&
+      github.actor == 'yasukawa238' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Validate and run synthetic preflight
+        shell: bash
+        run: python3 preflight/run.py

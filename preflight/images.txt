@@ -1,0 +1,8 @@
+# Source: supabase/cli v3.6.0 apps/cli/src/shared/services/Dockerfile.
+# Resolve these exact version tags once, record registry digests and image IDs,
+# then allow only those same image IDs in the disconnected daemon.
+supabase/postgres:17.12.0.006
+library/kong:2.8.1
+postgrest/postgrest:v16.7
+supabase/gotrue:v2.199.0
+supabase/realtime:v2.190.3
