@@ -31,7 +31,9 @@ python3 -B tools/merge_preview.py --port 8765
 - 再起動時はこの環境の /workspace/work で、PREVIEW_HOST に現在のHTTPプレビューのホスト名のみを指定して `python3 -B cloud_preview.py` を実行。既存の tools/merge_preview.py の配信リストとCSPを維持し、許可ホストを確認してから既存ハンドラに渡す。地図配信は無効。環境固有のURLは記録しない。
 - 起動補助と画面確認用スクリプトはCloud作業領域限定。新規環境には自動移行しない。補助がない環境では内部確認に限定し、保存条件を満たすまで起動補助を共有しない。本人限定プレビューは常設公開ではない。
 
-## GitHub Actionsでの一時Supabase（詳細設計完了、実行未承認）
+## GitHub Actionsでの一時Supabase（詳細設計・実行前確認完了、実行未承認）
+
+[実行前確認](reports/goal03_1/ephemeral_supabase_preflight.md)で公開・無料標準ランナー条件、既存CI成功、固定CLI候補を確認。新規 workflow_dispatch は既定ブランチ main への配置が必要で、main無変更と両立しない。代替案の隔離ブランチ＋専用タグ起動（または別public repo）を承認待ちとする。承認後に限り、元PCの成果とは独立した合成基盤スモークPF01〜06を先行する候補。アプリ依存のCI-S01〜12/R01〜R18は原本照合後。今回workflow・タグ・ジョブは作成していない。
 
 [詳細設計](reports/goal03_1/ephemeral_supabase_design.md)を保存済み。固定版・費用条件の再確認、合成スキーマ・認可詳細、ログ安全性をゲートとし、CI-S01〜12候補をR07/R14等に紐付けた。原本照合まで実装は保留、workflow配置・実行は別ゲート。
 
