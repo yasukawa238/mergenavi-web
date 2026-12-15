@@ -91,3 +91,11 @@ ChatGPTで既存設計・試験計画と[ローカル追加44件の証跡](https
 - 既存試験結果は過去の53/53 PASSを維持（対象SHAは上記）。今回追加実行なし、補完18件・CI内訳候補12件は実行未確認、R07/R14/R17等のBLOCKED維持。RTM・試験期待値・アプリコード変更なし。
 - 今回は共有管理文書3件と設計報告1件のみ。起動補助は保留、main・develop/phase1・本番・Pages・公開設定・契約・DB変更なし。追加費用なし。GOAL 04保留。
 - 次工程：元PC原本の保全・照合が可能になれば、差分と既存44件の試験ソースを確認し、承認済み境界から重複を避けて実装する。一時試験の実行は別途承認と費用・安全前提の確認が必要。
+
+## 最新：一時Supabase実行前条件の確認（2026-12-16 JST）
+
+- [実行前確認・PF01〜06計画](reports/goal03_1/ephemeral_supabase_preflight.md)を保存。GitHub APIで public、既定main（984eab0）、develop/phase1（0a76978と一致）を再確認。[既存CI run 49111997196](https://github.com/yasukawa238/mergenavi-web/actions/runs/49111997196) は ubuntu-24.04 / success。今回の追加試験結果ではない。
+- 新規 workflow_dispatch は既定ブランチへの配置が必要。mainのworkflowディレクトリは404。main無変更のまま新規手動起動する方式はBLOCKED。代替A（独立ブランチ＋承認した固定SHAの専用タグによる起動）を候補推奨、B（別の合成試験専用public repo）も可能。方式変更と合成基盤コード保存・実行は別承認。
+- 標準ubuntu-24.04は公式上public無料、4 vCPU/16GB/14GB。CLI v3.6.0の公式releaseと掲載SHA-256を取得、バイナリ照合・コンテナdigest・資源・ネットワーク隔離は未確認。現CloudのPATHにDocker/Podman/CLIなし。導入はしない。
+- PF01〜06はアプリコードに依存しないスタック基盤試験候補。CI-S01〜12とR01〜R18は元PC照合まで実装しない。実行前の停止条件、ログ、破棄、費用条件を整理。全て未実行。既存53/53の証跡は対象開発SHAに限定し維持。
+- 今回は共有文書3件のみ（実行前確認・CURRENT_TASK・STATUS）。コード・workflow・タグ・別repoなし。main・開発・本番・DB・Pages・契約変更なし。追加費用なし。元PCと起動補助はBLOCKED、GOAL 04保留。
