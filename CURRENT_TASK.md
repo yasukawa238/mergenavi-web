@@ -33,6 +33,8 @@ python3 -B tools/merge_preview.py --port 8765
 
 ## GitHub Actionsでの一時Supabase（PF01〜06条件付き実行承認・コード保存済み、起動BLOCKED）
 
+[クラウド完結の代替起動方式](reports/goal03_1/cloud_launch_alternative.md)を調査済み。接続機能のbranch作成・fast-forward ref更新を利用する一回限りの専用実行branchを推奨。既存タグ方式・既存試験branchは保持。Pages履歴は21/21 mainだが現設定は未確認。方式変更承認と配信元の確認後にのみ実行する。候補ガード論理16/16期待通り、実workflow・ジョブは未実施。
+
 [実行前確認](reports/goal03_1/ephemeral_supabase_preflight.md)で公開・無料標準ランナー条件、既存CI成功、固定CLI候補を確認。新規 workflow_dispatch は既定ブランチ main への配置が必要で、main無変更と両立しない。隔離ブランチ＋専用タグ起動を利用者が正式承認。合成基盤の[専用コード](https://github.com/yasukawa238/mergenavi-web/tree/ci/ephemeral-supabase-preflight)（固定SHA 4e91ee0c4e924265e103634c60c2c0de076b3b3c）を保存済み。起動前にPages配信元とタグ発行権限の確認が必要。アプリ依存のCI-S01〜12/R01〜R18は原本照合後。専用workflowのみ保存済み。タグは未作成、ジョブ未実行。PF05は実ログ監査を要し、スクリプト単体ではPASSにしない。
 
 [詳細設計](reports/goal03_1/ephemeral_supabase_design.md)を保存済み。固定版・費用条件の再確認、合成スキーマ・認可詳細、ログ安全性をゲートとし、CI-S01〜12候補をR07/R14等に紐付けた。原本照合まで実装は保留、workflow配置・実行は別ゲート。
