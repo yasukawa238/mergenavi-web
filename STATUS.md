@@ -1,17 +1,27 @@
 # GOAL 03.1-R 開発状況
 
-更新日時　2026-12-15T16:00:13Z
+更新日時　2026-12-15T16:21:13+00:00
 
 ## 現在のGOALと進捗
 
-既存MargeNavi Cloudを母体とする方針は承認済み。[Cloud First移行計画案](CURRENT_TASK.md)を作成。本人限定のブラウザ確認と模擬通信を先行し、実通信を独立した無料環境の確保後に進める案。移行・構築・公開は未実施。原本未照合のため最新の実装工程とRTM進捗率は未確定。GOAL 04は保留。
+[Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
-| 項目 | 確認内容 |
-|---|---|
-| ローカルSHA・未プッシュ変更 | 元の開発コピーのHEAD、ブランチ、未コミット・未プッシュの現状は未確認。過去の記録では実装はローカル保全。今回は原本に触れていない。 |
-| GitHub側SHA | develop/phase1 は `0a7697807795c4042b2e9848ae9fbafc0035ab77`。共有用コピーと docs/shared-status の更新前SHAは `24693f704bf0c22784b94dc891b47c9fe3bfc298`。[共有履歴](https://github.com/yasukawa238/mergenavi-web/commits/docs/shared-status)で保存版を確認。 |
-| 変更ファイル | CURRENT_TASK.md、STATUS.md のみ。コード・接続設定・DB・契約・公開先は変更なし。 |
-| 今回の試験 | 計画文書のみ。差分と参照先を確認。開発版の動作試験・全回帰は未実施。 |
+- Cloud開発コピーのHEADとGitHub develop/phase1 は `0a7697807795c4042b2e9848ae9fbafc0035ab77`。追跡ファイル変更・未プッシュコミットなし。
+- docs/shared-status 更新前は `55893dc474f318aa7e3812a1e077dc0c9ac59daa`。[共有履歴](https://github.com/yasukawa238/mergenavi-web/commits/docs/shared-status)参照。
+- 変更ファイルは CURRENT_TASK.md、STATUS.md、docs/DECISIONS.md。Cloud限定の起動・確認補助と生成結果はGitHubに送信しない。main、Pages、DB、契約、公開範囲は変更なし。
+
+## 今回の試験と証跡（開発SHA 0a76978 限定）
+
+- 2026-12-15 16:19 UTC、Linux x86_64、Node 24.22.3、Chromium 156。既存オフライン必須 **53/53合格**。全59件で FAIL 0、NOT_RUN 1（X03 リモートCI）、BLOCKED 5（X01 分離先、X02 実機、X04 Windows、X05 実地図、X06 対象端末）。RTM全体や実通信の合格を意味しない。
+- Cloud内 tests/goal01/results/results.md のSHA-256は `d2352fe6d276ab6dba70267a86093e69063f335f5cc6171985f0fa0fc8cd89ca`。同じディレクトリにTAPを保存。再実行で更新される。
+- プレビューは内部HTTP 200、外部未認証401。Chromiumの1440×900と390×844で対象SHA、テーマ切替、スマホ幅の詳細展開を確認。外部通信・WebSocketの観測なし。アプリ本体・本番設定・Git管理情報等6経路は404。CSPの connect-src 'none' により同一オリジンへの検証用fetchも拒否。本番への試験通信なし。
+- Actions一時Supabaseは条件付きで可能。構成・SQL資産未整備。ジョブ作成・実行、実サービス接続は未実施。
+
+## 未解決事項・次工程・承認待ち
+
+- **次工程**　本人ログイン後のPC・スマホ実端末で表示と操作を確認。今回の確認はCloud内の画面エミュレーションまで。
+- **BLOCKED（元PC）**　元のブランチ・HEAD、未コミット・未プッシュの有無、保全状態、最新承認と管理文書の差分は未確認。原本には触れず、照合完了まで重複実装を止める。
+- **別途承認待ち**　未共有成果・起動補助のPublic保存、後続の詳細実装、一時Supabase試験の準備・実行、実接続、外部公開、追加費用・新規契約。独立無料枠と既存セキュリティ所見の解消は未確認。
 
 ## 既存試験と証跡
 
@@ -21,9 +31,3 @@
 | `e69c97f6852c4a0c10ffb5056ed2a23351de31c1` | [分離判定記録](https://github.com/yasukawa238/mergenavi-web/blob/13373051fba89d31b5e55471461ac50a5af9f472/reports/goal03_1/isolation_audit_20261214.md) オフライン必須53/53合格、NOT_RUN 1、BLOCKED 5。 |
 
 いずれも記載SHAに限定。現在の開発版、実Supabase、実端末間の合格判定には使わない。必須ゲート・安全条件・利用枠最適化は [AGENTS.md](AGENTS.md) に従う。
-
-## 未解決事項と次の作業
-
-- **次工程**　元の開発環境で履歴・作業差分を保全し、復旧可能性を確認。管理3ファイル、承認履歴、実装と試験SHAを照合し、重複を除いた移行対象を確定する。原本不明の間は移行を保留する。
-- **環境とセキュリティ**　前回調査では無料枠未確保。今回は公式条件のみ確認し、空き状況は再調査していない。独立環境の確保、認可・誤接続防止の有効性、既存所見の解消は未確認。個別所見は非公開。本人限定プレビューの端末互換性・利用条件も未検証。
-- **利用者の承認待ち**　Cloud First移行案、移行対象のGitHub保存範囲、詳細設計・C〜Iの実装範囲、開発プレビュー、独立環境の作成・実接続。原本に別途承認記録があれば照合を優先。実機評価と正式公開は各工程で別途承認。
