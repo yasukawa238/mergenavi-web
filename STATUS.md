@@ -1,13 +1,13 @@
 # GOAL 03.1-R 開発状況
 
-更新日時　2026-12-15T16:30:26+00:00
+更新日時　2026-12-15T16:33:35Z
 
 ## 現在のGOALと進捗
 
 [Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
 - Cloud開発コピーのHEADとGitHub develop/phase1 は `0a7697807795c4042b2e9848ae9fbafc0035ab77`。追跡ファイル変更・未プッシュコミットなし。
-- docs/shared-status 更新前は `e8997cbcd0c92c0eb0376ce37f46cd7979416a69`。[共有履歴](https://github.com/yasukawa238/mergenavi-web/commits/docs/shared-status)参照。
+- docs/shared-status 更新前は `023c5132c1b07224d06d9c1f0d29ce882c8b9cc6`。[共有履歴](https://github.com/yasukawa238/mergenavi-web/commits/docs/shared-status)参照。
 - 共有変更は STATUS.md のみ。Cloud限定の起動・確認補助と生成結果はGitHubに送信しない。main、Pages、DB、契約、公開範囲は変更なし。
 
 ## 本人限定プレビューの403調査
@@ -25,7 +25,8 @@
 
 ## 未解決事項・次工程・承認待ち
 
-- **次工程**　本人ログイン後のPC・スマホ実端末で表示と操作を確認。修正後の本人認証経由の表示は未確認。
+- **利用者確認済み**　403修正後、ChatGPTから本人限定プレビューを開いて閲覧できた。
+- **次工程**　PC・スマホ別の表示と操作は未確認。
 - **BLOCKED（元PC）**　元のブランチ・HEAD、未コミット・未プッシュの有無、保全状態、最新承認と管理文書の差分は未確認。原本には触れず、照合完了まで重複実装を止める。
 - **別途承認待ち**　未共有成果・起動補助のPublic保存、後続の詳細実装、一時Supabase試験の準備・実行、実接続、外部公開、追加費用・新規契約。独立無料枠と既存セキュリティ所見の解消は未確認。
 
