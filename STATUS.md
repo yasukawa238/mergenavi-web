@@ -111,7 +111,7 @@ ChatGPTで既存設計・試験計画と[ローカル追加44件の証跡](https
 
 ## 最新：クラウド完結の代替起動方式と安全確認（2026-12-16 JST）
 
-- [代替起動方式調査](reports/goal03_1/cloud_launch_alternative.md)保存。GitHub接続はyasuka­wa238（実login yasuka­wa238ではなく `yasukawa238`）、push権限あり、public・default main。main/developは前回SHAから変更なし。既存試験専用branch 4e91ee0を保全。
+- [代替起動方式調査](reports/goal03_1/cloud_launch_alternative.md)保存。GitHub接続は `yasukawa238`、push権限あり、public・default main。main/developは前回SHAから変更なし。既存試験専用branch 4e91ee0を保全。
 - Actions全39件：旧回帰18件がdevelop/phase1、Pages配信21件がmain。最新[Pages配信](https://github.com/yasukawa238/mergenavi-web/actions/runs/38877240771)はmain SHA 984eab0、build/deploy/report成功。現在の設定は直接取得できず未確認。候補新規実行ref不存在確認済み。
 - 専用実行branchをA（既存タグ専用コード）から作成後、承認済み差分のBへ1回だけfast-forward（force=false、事前SHA照合）する案を推奨。exact ref/before/after/actor/public/非create・delete・force/初回/標準runner等のガード論理モデル16/16期待通り。実workflow/実イベントとは区別する。
 - 方式変更の正式承認と現在のPages配信元確認が残る。起動前条件が充足しない限り新規ref更新・実行なし。Cloud connectorのref更新による起動実績は今回未検証、発火しなければ停止。今回は管理文書3件のみ、費用なし、PF01〜06未実行、既存53件は再実行なし。
