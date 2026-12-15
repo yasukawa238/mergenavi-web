@@ -1,6 +1,6 @@
 # GOAL 03.1-R ｜ Cloud First 開発
 
-**[方針承認済み](docs/DECISIONS.md)。Cloudで既存の合成版を起動・試験済み。** 起動補助は条件付き承認済み。Cloud環境外での停止条件を満たさず、保存を停止。元PCの保全・照合はBLOCKED。照合前の重複実装、実通信、本番操作は行わない。GOAL 04は保留。
+**[方針・詳細4項目承認済み](docs/DECISIONS.md)。Cloudで既存の合成版を起動・試験済み。** 起動補助は条件付き承認済み。Cloud環境外での停止条件を満たさず、保存を停止。元PCの保全・照合はBLOCKED。照合前の重複実装、実通信、本番操作は行わない。GOAL 04は保留。
 
 ## Cloudでの再開と試験
 
@@ -21,7 +21,7 @@ python3 -B tools/merge_preview.py --port 8765
 
 利用者がChatGPT経由で本人限定プレビューを閲覧し、PC表示、スマホ表示、縦横表示、設定操作、シミュレーション、正式版との識別の6項目すべてに合格。既存合成版での確認。保存候補の実端末試験や実通信の合格には流用しない。
 
-- **次工程**　[条件付き承認](docs/DECISIONS.md)に従い、tools/cloud_preview.py の保存は保留。Cloudと本人限定の認証経路を信頼できる方法で確認できない場合に待受前に停止する対策を検討する。候補修正後は差分と停止条件を再確認し、全条件を満たした場合のみ develop/phase1 に当該1ファイルを保存する。
+- **BLOCKED（再開指示まで保留）**　[条件付き承認](docs/DECISIONS.md)に従い、tools/cloud_preview.py の保存は保留。Cloudと本人限定の認証経路を信頼できる方法で確認できない場合に待受前に停止する対策を検討する。候補修正後は差分と停止条件を再確認し、全条件を満たした場合のみ develop/phase1 に当該1ファイルを保存する。
 - **承認・保存後の別セッション**　承認済みSHAを新規取得。本人限定のHTTPプレビューが3000番に設定されたCodex Cloudであることを確認し、PREVIEW_HOST にそのセッションの発行ホスト名だけを設定。リポジトリ直下で `python3 -B tools/cloud_preview.py` を実行する。認証・ポート・ホスト名のいずれかが未確認なら起動しない。
 - ChatGPTから所有者本人が新しいリンクを開き、合成専用表示とSHAを確認。未認証の拒否、本番設定の非配信、通信遮断を確認する。旧URLを使い回さず、認証なしで表示できた場合は直ちに停止する。
 
@@ -31,7 +31,9 @@ python3 -B tools/merge_preview.py --port 8765
 - 再起動時はこの環境の /workspace/work で、PREVIEW_HOST に現在のHTTPプレビューのホスト名のみを指定して `python3 -B cloud_preview.py` を実行。既存の tools/merge_preview.py の配信リストとCSPを維持し、許可ホストを確認してから既存ハンドラに渡す。地図配信は無効。環境固有のURLは記録しない。
 - 起動補助と画面確認用スクリプトはCloud作業領域限定。新規環境には自動移行しない。補助がない環境では内部確認に限定し、保存条件を満たすまで起動補助を共有しない。本人限定プレビューは常設公開ではない。
 
-## GitHub Actionsでの一時Supabase（実現性のみ）
+## GitHub Actionsでの一時Supabase（詳細設計完了、実行未承認）
+
+[詳細設計](reports/goal03_1/ephemeral_supabase_design.md)を保存済み。固定版・費用条件の再確認、合成スキーマ・認可詳細、ログ安全性をゲートとし、CI-S01〜12候補をR07/R14等に紐付けた。原本照合まで実装は保留、workflow配置・実行は別ゲート。
 
 [公式のCI例](https://supabase.com/docs/guides/local-development/testing/overview)に基づき、Dockerを利用できる一時Linuxランナーで技術的に可能。開発SHAにはSupabaseの構成・マイグレーションがなく、既存のオフライン試験とは別に準備が必要。PCやCodex環境へのSupabase導入は保留。
 
@@ -46,7 +48,7 @@ python3 -B tools/merge_preview.py --port 8765
 
 ## 今後の通信設計案（実接続は未承認）
 
-既存の index.html と app.js を起点に、[共通アダプター案](reports/goal03_1/architecture_options.md)を採用候補とする。既存のセッション操作、Realtime購読・解除、保存処理の入出力を固定し、確認済みの処理を再利用する。
+既存の index.html と app.js を起点に、[共通アダプター方式③](https://github.com/yasukawa238/mergenavi-web/blob/0a7697807795c4042b2e9848ae9fbafc0035ab77/reports/goal03_1/architecture_options.md)を採用する。既存のセッション操作、Realtime購読・解除、保存処理の入出力を固定し、確認済みの処理を再利用する。
 
 | モード | 接続条件と検証範囲 |
 |---|---|
@@ -57,9 +59,9 @@ python3 -B tools/merge_preview.py --port 8765
 
 実接続前に合成データと専用テストユーザーだけで検証できる構成を審査する。管理用キーをブラウザに渡さない。Auth、行レベルセキュリティ（RLS）、非公開Realtimeの権限を確認し、未認証・別Session・別Run・権限外の読書きや購読を拒否できるまで実端末間の利用を許可しない。
 
-## GOAL 03.1 の残工程（承認後）
+## GOAL 03.1 の残工程（詳細方針承認済み、原本照合後に実装）
 
-[既存のC〜I計画と試験条件](reports/goal03_1/revised_integration_plan.md)を維持する。原本照合後、完了済み項目を除いて進める。Dの実接続待ちでも、独立部分は承認範囲内で先行できる。
+[既存のC〜I計画](https://github.com/yasukawa238/mergenavi-web/blob/0a7697807795c4042b2e9848ae9fbafc0035ab77/reports/goal03_1/revised_integration_plan.md)と[R01〜R18試験計画](https://github.com/yasukawa238/mergenavi-web/blob/0a7697807795c4042b2e9848ae9fbafc0035ab77/reports/goal03_1/compatibility_test_plan.md)を採用する。既存53件は保持、追加44件・SQL1件は原本照合後に不足だけ補完する。原本照合後、完了済み項目を除いて進める。Dの実接続待ちでも、独立部分は承認範囲内で先行できる。
 
 | 工程 | Supabaseなしで進められる範囲 | 別途必要な確認 |
 |---|---|---|
