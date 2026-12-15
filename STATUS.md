@@ -1,12 +1,29 @@
-# 開発状況
+# GOAL 03.1-R 開発状況
 
-- 更新日時　2026-12-15T15:31:45Z
-- 現在のGOALと進捗　GOAL 03.1-R。統合設計案・試験計画と、別途ローカル実装の回帰記録を確認。最新工程とRTM進捗率は未確認。
-- ローカルSHA　元の作業コピーの現在値は未確認。公開済み試験記録の対象は `2e2b0997ac8580049fb9efa6f85a246d143288f9`。
-- GitHub側SHA　初回共有の基点 `develop/phase1` と取得直後の共有用コピーはともに `0a7697807795c4042b2e9848ae9fbafc0035ab77`。共有版のSHAは [docs/shared-status の最新コミット](https://github.com/yasukawa238/mergenavi-web/commits/docs/shared-status) で確認する。
-- 変更ファイル　AGENTS.md に共有手順を追記。CURRENT_TASK.md と STATUS.md を新設。docs/DECISIONS.md は変更なし。
-- 試験結果と証跡　今回は管理文書の差分確認のみ。回帰試験は未実施。[既存の試験記録](https://github.com/yasukawa238/mergenavi-web/blob/13373051fba89d31b5e55471461ac50a5af9f472/reports/goal03_1/handoff_2e2b099.md) は必須53/53合格。全59件中 PASS 53、FAIL 0、NOT_RUN 1、BLOCKED 5。実機確認は別集計。
-- 未プッシュ変更　証跡作成時の実装はローカル保全。現在の有無は未確認。共有用コピーに開発変更なし。
-- 未解決事項　元の作業コピーとGitHubの3ファイルの差分、最新の開発SHA、未実施・保留項目の現状。
-- 利用者の承認待ち事項　共有整備について追加承認なし。詳細設計・後続実装の承認状況は元の記録と照合が必要。
-- 次の作業　元の作業コピーと照合し、未共有の開発コードを残したまま管理情報だけを更新する。
+更新日時　2026-12-15T16:00:13Z
+
+## 現在のGOALと進捗
+
+既存MargeNavi Cloudを母体とする方針は承認済み。[Cloud First移行計画案](CURRENT_TASK.md)を作成。本人限定のブラウザ確認と模擬通信を先行し、実通信を独立した無料環境の確保後に進める案。移行・構築・公開は未実施。原本未照合のため最新の実装工程とRTM進捗率は未確定。GOAL 04は保留。
+
+| 項目 | 確認内容 |
+|---|---|
+| ローカルSHA・未プッシュ変更 | 元の開発コピーのHEAD、ブランチ、未コミット・未プッシュの現状は未確認。過去の記録では実装はローカル保全。今回は原本に触れていない。 |
+| GitHub側SHA | develop/phase1 は `0a7697807795c4042b2e9848ae9fbafc0035ab77`。共有用コピーと docs/shared-status の更新前SHAは `24693f704bf0c22784b94dc891b47c9fe3bfc298`。[共有履歴](https://github.com/yasukawa238/mergenavi-web/commits/docs/shared-status)で保存版を確認。 |
+| 変更ファイル | CURRENT_TASK.md、STATUS.md のみ。コード・接続設定・DB・契約・公開先は変更なし。 |
+| 今回の試験 | 計画文書のみ。差分と参照先を確認。開発版の動作試験・全回帰は未実施。 |
+
+## 既存試験と証跡
+
+| 対象ローカルSHA | 既存記録の結果 |
+|---|---|
+| `2e2b0997ac8580049fb9efa6f85a246d143288f9` | [試験別記録](https://github.com/yasukawa238/mergenavi-web/blob/13373051fba89d31b5e55471461ac50a5af9f472/reports/goal03_1/handoff_2e2b099.md) 全59件中、必須53件合格、FAIL 0、NOT_RUN 1、BLOCKED 5。 |
+| `e69c97f6852c4a0c10ffb5056ed2a23351de31c1` | [分離判定記録](https://github.com/yasukawa238/mergenavi-web/blob/13373051fba89d31b5e55471461ac50a5af9f472/reports/goal03_1/isolation_audit_20261214.md) オフライン必須53/53合格、NOT_RUN 1、BLOCKED 5。 |
+
+いずれも記載SHAに限定。現在の開発版、実Supabase、実端末間の合格判定には使わない。必須ゲート・安全条件・利用枠最適化は [AGENTS.md](AGENTS.md) に従う。
+
+## 未解決事項と次の作業
+
+- **次工程**　元の開発環境で履歴・作業差分を保全し、復旧可能性を確認。管理3ファイル、承認履歴、実装と試験SHAを照合し、重複を除いた移行対象を確定する。原本不明の間は移行を保留する。
+- **環境とセキュリティ**　前回調査では無料枠未確保。今回は公式条件のみ確認し、空き状況は再調査していない。独立環境の確保、認可・誤接続防止の有効性、既存所見の解消は未確認。個別所見は非公開。本人限定プレビューの端末互換性・利用条件も未検証。
+- **利用者の承認待ち**　Cloud First移行案、移行対象のGitHub保存範囲、詳細設計・C〜Iの実装範囲、開発プレビュー、独立環境の作成・実接続。原本に別途承認記録があれば照合を優先。実機評価と正式公開は各工程で別途承認。
