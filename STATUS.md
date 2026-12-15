@@ -1,16 +1,22 @@
 # GOAL 03.1-R 開発状況
 
-更新日時　2026-12-15T16:21:13+00:00
+更新日時　2026-12-15T16:30:26+00:00
 
 ## 現在のGOALと進捗
 
 [Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
 - Cloud開発コピーのHEADとGitHub develop/phase1 は `0a7697807795c4042b2e9848ae9fbafc0035ab77`。追跡ファイル変更・未プッシュコミットなし。
-- docs/shared-status 更新前は `55893dc474f318aa7e3812a1e077dc0c9ac59daa`。[共有履歴](https://github.com/yasukawa238/mergenavi-web/commits/docs/shared-status)参照。
-- 変更ファイルは CURRENT_TASK.md、STATUS.md、docs/DECISIONS.md。Cloud限定の起動・確認補助と生成結果はGitHubに送信しない。main、Pages、DB、契約、公開範囲は変更なし。
+- docs/shared-status 更新前は `e8997cbcd0c92c0eb0376ce37f46cd7979416a69`。[共有履歴](https://github.com/yasukawa238/mergenavi-web/commits/docs/shared-status)参照。
+- 共有変更は STATUS.md のみ。Cloud限定の起動・確認補助と生成結果はGitHubに送信しない。main、Pages、DB、契約、公開範囲は変更なし。
 
-## 今回の試験と証跡（開発SHA 0a76978 限定）
+## 本人限定プレビューの403調査
+
+- 環境稼働中。HTTPプレビューの3000番と発行済みURLが一致。利用者の再読込時に、Cloudの起動補助がCodexの中継ホスト名を許可しておらず403を返すことを確認。内部IPを許可するだけでは解消しなかった。
+- このCloud環境の起動補助に観測した中継ホストを完全一致で追加し、再起動用のURL形式判定も修正。中継時と同じHostでルート、JS、CSS、版情報が200。本番設定は404、不明なホストは403、外部未認証は401。本人限定の設定と通信制限を維持。アプリ変更・全回帰再実行・本番接続なし。
+- PC・スマホでは環境所有者のアカウントで同じワークスペースのチャットを開き、最新のプレビューリンクを同じブラウザの独立タブで開く。専用URLや認証情報は共有しない。修正は現Cloud環境限定で、補助のPublic保存は未承認。
+
+## 前回の試験と証跡（開発SHA 0a76978 限定）
 
 - 2026-12-15 16:19 UTC、Linux x86_64、Node 24.22.3、Chromium 156。既存オフライン必須 **53/53合格**。全59件で FAIL 0、NOT_RUN 1（X03 リモートCI）、BLOCKED 5（X01 分離先、X02 実機、X04 Windows、X05 実地図、X06 対象端末）。RTM全体や実通信の合格を意味しない。
 - Cloud内 tests/goal01/results/results.md のSHA-256は `d2352fe6d276ab6dba70267a86093e69063f335f5cc6171985f0fa0fc8cd89ca`。同じディレクトリにTAPを保存。再実行で更新される。
@@ -19,7 +25,7 @@
 
 ## 未解決事項・次工程・承認待ち
 
-- **次工程**　本人ログイン後のPC・スマホ実端末で表示と操作を確認。今回の確認はCloud内の画面エミュレーションまで。
+- **次工程**　本人ログイン後のPC・スマホ実端末で表示と操作を確認。修正後の本人認証経由の表示は未確認。
 - **BLOCKED（元PC）**　元のブランチ・HEAD、未コミット・未プッシュの有無、保全状態、最新承認と管理文書の差分は未確認。原本には触れず、照合完了まで重複実装を止める。
 - **別途承認待ち**　未共有成果・起動補助のPublic保存、後続の詳細実装、一時Supabase試験の準備・実行、実接続、外部公開、追加費用・新規契約。独立無料枠と既存セキュリティ所見の解消は未確認。
 
