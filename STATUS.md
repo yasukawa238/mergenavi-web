@@ -99,3 +99,12 @@ ChatGPTで既存設計・試験計画と[ローカル追加44件の証跡](https
 - 標準ubuntu-24.04は公式上public無料、4 vCPU/16GB/14GB。CLI v3.6.0の公式releaseと掲載SHA-256を取得、バイナリ照合・コンテナdigest・資源・ネットワーク隔離は未確認。現CloudのPATHにDocker/Podman/CLIなし。導入はしない。
 - PF01〜06はアプリコードに依存しないスタック基盤試験候補。CI-S01〜12とR01〜R18は元PC照合まで実装しない。実行前の停止条件、ログ、破棄、費用条件を整理。全て未実行。既存53/53の証跡は対象開発SHAに限定し維持。
 - 今回は共有文書3件のみ（実行前確認・CURRENT_TASK・STATUS）。コード・workflow・タグ・別repoなし。main・開発・本番・DB・Pages・契約変更なし。追加費用なし。元PCと起動補助はBLOCKED、GOAL 04保留。
+
+## 最新：PF01〜06 合成試験基盤の実装と保存（2026-12-16 JST）
+
+- [正式承認](docs/DECISIONS.md)を追記（e644a76）。追加費用ゼロ・安全条件を満たす場合に限り専用タグ起動とPF01〜06の自律実装・修正・実行を許可。
+- [隔離試験専用ブランチ](https://github.com/yasukawa238/mergenavi-web/tree/ci/ephemeral-supabase-preflight) のHEAD `4e91ee0c4e924265e103634c60c2c0de076b3b3c`。新規treeは合成コードのみ7ファイル。Git API上の親は既公開main SHA 984eab0（独立tree、既存履歴の書換え無し）。全7ファイルを再取得し内容一致、公開画面も確認。mainとdevelop/phase1のSHAは変更前と一致。
+- 固定CLI v3.6.0の公式ソースから5イメージの版を選定。ランナー内でdigest/ID照合、閉鎖network namespace専用Docker daemon、RLS・Auth・Realtime合成fixture、失敗時破棄を実装候補として保存。イメージは実行内でdigestを固定する方式で、複数run共通のregistry digest固定は未確認。PF05の公開ログ監査は実行後に別確認するためスクリプトではNOT_RUN。全6件PASSを偽装しない。
+- ローカル静的確認：Python構文2ファイル、Node構文1、TOML/YAML解析、完全一致タグ・contents:read・ubuntu-24.04、非GitHub runner拒否（PF01 BLOCKED、後続NOT_RUN）を確認。Supabase/Docker未起動。PF01〜06のランナー実測は未実施、既存53件は再実行せず証跡維持。実装のCLI/config/image互換、隔離、リソース、通信、ログ、後処理は未検証。
+- **起動BLOCKED**：指定タグ `ci-ephemeral-supabase-preflight-20261216-01` が存在しないこと、対象SHAのpushによるActions runが0件であることを確認。GitHubコネクタにはタグ作成機能がなくCloudのghは未認証。Pages配信元はAPI非対応、Cloudブラウザでは未ログインのため設定ページ404。条件不明のままタグを作成・Releaseを公開しない。ユーザーのGitHub設定読取とタグを作れる許可済み手段が必要。タグ作成前には配信元・SHA・公開条件・既存workflowの影響を再確認する。
+- main・既存開発・本番DB・Pages・契約変更なし。追加費用なし。元PCと起動補助はBLOCKED、GOAL 04保留。アプリ依存試験と実装は元PC照合待ち。
