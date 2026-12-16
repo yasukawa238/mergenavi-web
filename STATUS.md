@@ -4,7 +4,7 @@
 
 ## 現在のGOALと進捗
 
-**最新更新**　専用ブランチ起動成功。PF01・06失敗、試行上限で停止。末尾参照。
+**最新更新**　標準Dockerでの合成PF01〜06は外部監査込みで合格。Actionsは終了コード1。末尾参照。
 
 [Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
@@ -130,3 +130,23 @@ ChatGPTで既存設計・試験計画と[ローカル追加44件の証跡](https
 
 試行5もPF01・06 FAIL、PF02〜05 NOT_RUN。CGROUP_V2 True、devices cgroup、mount、デーモン起動失敗を検出。根因未確定。Supabase startには未到達。通常の破棄確認が成立せず、残存有無は不明。5回上限でBLOCKED。再試行せず、次案は既設Dockerを使い試験コンテナだけを外部接続不可のネットワークに限定する構成の設計・同等性確認。実行前に方式と試行再開を要承認。
 main・develop/phase1・専用基点のSHA一致。アプリ変更なし、必須53件再実行なし。本番・元PC・AWS未操作。GOAL04保留。
+
+
+## 標準Docker再試行（2026-12-16 JST）
+- [06](https://github.com/yasukawa238/mergenavi-web/actions/runs/49699771794) `c6782ee457c132bf21cb2eccb599300dba9a747e` 標準Docker前提試験合格（PF集計外）
+- [07](https://github.com/yasukawa238/mergenavi-web/actions/runs/49700182907) `962e0f25ad8b40c60a4b4cfe2990b8c88590c3da` DB初期化・破棄確認失敗
+- [08](https://github.com/yasukawa238/mergenavi-web/actions/runs/49700381559) `1131eca9aa060aa96d867c1adf6035bdb0a6b4b6` DB初期化・一時領域削除失敗
+- [09](https://github.com/yasukawa238/mergenavi-web/actions/runs/49700561880) `b7e45122a06610bd86b4a8137393aa2eb847ec4b` Realtime未確認、破棄成功
+- [10](https://github.com/yasukawa238/mergenavi-web/actions/runs/49700892649) `0a6d77c82d762f6e6e1e1ae959e5f9379601534a` Realtime初期化失敗、破棄成功
+- [11](https://github.com/yasukawa238/mergenavi-web/actions/runs/49701121985) `5687976179cc11035dc89b3ec002b1eec9d6fc30` PF01〜04・06自動合格、PF05外部監査完了。意図的停止は単体のみ
+- [12](https://github.com/yasukawa238/mergenavi-web/actions/runs/49701350621) `c2f4aaa74f3a131368a8462abb6f8dbe4c3ab309` 5サービス意図的停止と再構築を追加
+
+最終12を単独で評価。公開標準ubuntu-24.04、contents read、キャッシュ・artifactなし。各候補の起動模擬22件合格。
+- PF01 PASS。固定CLIアーカイブ照合、版確認、5イメージのdigestとIDを記録。CLI startの検証は含まない。
+- PF02 PASS。network noneの名前空間でloのみ。IPv4/6の合成宛先、DNS・HTTP・WS・DB用ポートの経路拒否とパケット監視、ループバック正系。ホストの管理通信は対象外。
+- PF03 PASS。標準DockerでDB、Auth、REST、Realtime、Kongを同一隔離ネットワークに直接起動。ヘルス確認。
+- PF04 PASS。合成2ユーザー、所有者1件・非所有者と匿名0件、private broadcast自己受信。端末間の保証なし。
+- PF05 スクリプトNOT_RUN、外部監査PASS。試験出力の許可形式外0行、公開ログの鍵・接続文字列パターン検出0、GitHub tokenはマスク、artifact 0。監査待ち終了コード1のためActionsはfailureのまま。自動ゲート合格とは扱わない。
+- PF06 PASS。稼働5サービスの計画例外後に専用コンテナ・ボリューム消滅、待受なしを確認。再構築後の正常終了では隔離用コンテナと一時領域も削除。VM強制終了は未検証。
+
+main・develop/phase1・旧試験基点のSHA維持。本番・元PC・AWS未操作、追加有料資源なし。アプリ変更なし、既存53件再実行なし。元PC照合とCloud起動補助はBLOCKED、GOAL04保留。
