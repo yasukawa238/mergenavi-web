@@ -4,7 +4,7 @@
 
 ## 現在のGOALと進捗
 
-**最新更新**　標準Dockerでの合成PF01〜06は外部監査込みで合格。Actionsは終了コード1。末尾参照。
+**最新更新** 合成2端末の双方向通信・明示的再接続を確認。詳細は末尾。
 
 [Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
@@ -160,3 +160,7 @@ develop/phase1 0a76978、main 984eab0。既存証跡の実装 ac990a0839cc23b7d9
 - 非所属Cへの配信なし。同時に正規Bの受信成功を必須にして通信断と区別。
 - B切断中の送信と復帰後の新規送信を区別し、過去Runのデータを新規扱いしない。再接続だけでは開始承認を復元しない点はアプリ結合時に別検証。
 本体・RTM変更なし。静的監査のみ。旧53件再実行なし。
+
+## 合成端末通信（2026-12-16 JST）
+[実行13](https://github.com/yasukawa238/mergenavi-web/actions/runs/49713221427) 対象 19494a41785d6c7f35e6cad9c060270227d7ccf4。起動条件22/22。個別の合成Authを持つ独立WebSocket 2本でJOIN、非所属Cの権限拒否DENIED、双方向DUPLEX、B正常切断中のA送信ACKと旧Bに追加受信なしOFFLINE、新規B接続REJOIN、新規ID双方向・旧ID再配送なしFRESHを確認。有限観測、最終送受信後650ms。アプリの古いRun排除機能や長期配送保証は対象外。
+PF01〜04・06 PASS、PF05は自動NOT_RUN、外部確認PASS（試験出力の許可形式外0、鍵等の検出0、artifact 0）。監査待ち終了コード1でActionsはfailure。実機・突然の通信断・自動再接続・再承認は未検証。アプリ、既存回帰53件、RTMは変更・再判定なし。main・develop/phase1・旧試験基点のSHA維持。追加有料リソースなし。
