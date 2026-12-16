@@ -4,7 +4,7 @@
 
 ## 現在のGOALと進捗
 
-**最新更新** 合成端末の異常切断と復旧手順を確認。末尾参照。
+**最新更新** develop/cloud-integration 正本切替・初回受信統合合格。末尾参照。
 
 [Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
@@ -171,3 +171,9 @@ PF01〜04、06 PASS。PF05自動NOT_RUN、外部監査PASS（出力形式逸脱0
 
 ## 2026-12-16 JST 正本移行の計画策定
 [移行案](reports/goal03_1/cloud_source_plan.md)を作成。利用者の①は計画策定。切替・本体実装は未承認。元PCの2 SHAは取得不可。基点0a76978、公開main 984eab0。新規候補 develop/cloud-integration は未作成。原本照合前の先行範囲と公開リポジトリへの保存可否を決定後に着手。管理文書のみ、試験再実行なし。
+
+## 2026-12-16 JST クラウド正本切替と最初の本体統合
+承認記録10772a5。main 984eab0、develop/phase1 0a76978 は維持。元PC未照合を継続。Git直接取得時の証明書エラーに対し検証を無効化せずGitHub Actionsのクリーン取得と通信隔離を使用。
+- [基点](https://github.com/yasukawa238/mergenavi-web/actions/runs/49746966343) 0a76978 必須53/53。
+- [統合後](https://github.com/yasukawa238/mergenavi-web/actions/runs/49747415587) 2dd092d104841ac89ac7739a2527cc07e93f2f16 必須53/53、FAIL 0、NOT_RUN 1、BLOCKED 5。追加receiver.cjsは幅1280/390各35アサーション。作業ブランチの2ファイル差分を確認し正本に早送り反映、先端再取得一致。回帰用ワークフローは専用ciブランチのみ。
+- app.jsの通常受信はmain/mergeのみに限定。新しい監視処理はapp.fixture.invalidかつ明示フラグの隔離試験限定。既存quality.mjsを利用。調整側指示、切断時WAIT・ETA消去・予約取消、再承認、旧Run・重複・無受信・欠番・遅着を検証。モニター入力の時計・投影・ETAは合成値。実端末・物理通知・本番・アプリとSupabaseの実結合は未検証。旧追加44件・SQL1件の合格流用なし。GOAL04保留。
