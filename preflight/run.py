@@ -15,7 +15,8 @@ import urllib.error
 import urllib.request
 
 HERE = Path(__file__).resolve().parent
-TAG = "refs/tags/ci-ephemeral-supabase-preflight-20261216-01"
+BRANCH = "refs/heads/ci/ephemeral-supabase-run-20261216-05"
+BASE = "4e91ee0c4e924265e103634c60c2c0de076b3b3c"
 REPO = "yasukawa238/mergenavi-web"
 URL = "https://github.com/supabase/cli/releases/download/v3.6.0/supabase_3.6.0_linux_amd64.tar.gz"
 SHA256 = "cbba6a39960ff3b4ca8c8052c0ae41dd150d15f0fa50fe1d86e29e2e96890327"
@@ -45,13 +46,15 @@ def report(pid, result):
 def runner_gate():
     env = os.environ
     for k,v in {"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":REPO,
-                "GITHUB_EVENT_NAME":"push","GITHUB_REF":TAG,"GITHUB_RUN_ATTEMPT":"1",
+                "GITHUB_EVENT_NAME":"push","GITHUB_REF":BRANCH,"GITHUB_RUN_ATTEMPT":"1",
                 "RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux",
                 "RUNNER_ARCH":"X64","GITHUB_ACTOR":"yasukawa238"}.items():
         require(env.get(k)==v)
     event=json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
-    require(event["repository"]["visibility"]=="public" and event["created"] and not event["deleted"])
-    require(event["ref"]==TAG and event["after"]==env["GITHUB_SHA"])
+    require(event["repository"]["visibility"]=="public")
+    require(all(event.get(k) is False for k in ("created","deleted","forced")))
+    require(event["before"]==BASE and event["after"]!=BASE)
+    require(event["ref"]==BRANCH and event["after"]==env["GITHUB_SHA"])
     require(re.fullmatch(r"[0-9a-f]{40}",env["GITHUB_SHA"]))
     require(out(["git","rev-parse","HEAD"])==env["GITHUB_SHA"])
     require(out(["git","status","--porcelain"])=="")
@@ -121,16 +124,25 @@ def isolated_daemon(pins):
     ns_created=True
     run(["sudo","-n","ip","netns","exec",NS,"ip","link","set","lo","up"])
     check_routes()
+    nsrun(["ip","link","add","pfbridge0","type","bridge"])
+    nsrun(["ip","addr","add","172.31.250.1/24","dev","pfbridge0"])
+    nsrun(["ip","link","set","pfbridge0","up"])
+    (ROOT/"daemon.json").write_text(json.dumps({"features":{"containerd-snapshotter":False},"storage-driver":"overlay2","exec-opts":["native.cgroupdriver=cgroupfs"]}))
+    print("CGROUP_V2",Path("/sys/fs/cgroup/cgroup.controllers").exists(),flush=True)
     daemon=sp.Popen(["sudo","-n","ip","netns","exec",NS,"env","-i",
                      "PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-                     "HOME="+str(ROOT/"home"),"dockerd",
+                     "HOME="+str(ROOT/"home"),"unshare","--mount","--propagation","private",
+                     "sh","-ec",'for d in /run/docker /run/containerd; do if test -d "$d"; then mount -t tmpfs tmpfs "$d"; fi; done; exec dockerd "$@"',"pf",
                      "--host=unix://"+str(ROOT/"docker.sock"),
                      "--data-root="+str(ROOT/"docker-data"),"--exec-root="+str(ROOT/"docker-exec"),
                      "--pidfile="+str(ROOT/"dockerd.pid"),"--bridge=pfbridge0",
-                     "--bip=172.31.250.1/24","--ipv6=false","--ip=127.0.0.1",
-                     "--userland-proxy=false"],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
+                     "--config-file="+str(ROOT/"daemon.json"),"--ipv6=false","--ip=127.0.0.1",
+                     "--userland-proxy=false"],stdout=sp.DEVNULL,stderr=open(ROOT/"daemon.log","wb"))
     for _ in range(30):
         if daemon.poll() is not None:
+            log=(ROOT/"daemon.log").read_text(errors="replace").lower().strip().split("\n")[-1]
+            for label in ["permission denied","address already in use","too long","invalid","failed to start containerd","bridge","iptables","apparmor","operation not permitted","no such file","timeout","network controller","storage driver","already exists","unknown flag","no space","context deadline exceeded","metadata","containerd","bolt","database","plugin","pid file","failed to dial","failed to create","failed to initialize","failed to load","failed to connect","default bridge","error while opening","network","libnetwork","socket","address","overlay","client","proxy","containerd.sock","grpc","snapshotter","conflict","mount","failed to start daemon","device or resource busy","error starting","file exists","cannot","unable","lock","cluster","buildkit","sandbox","runtime","cgroup","registry","controller","failed to open","devices cgroup","not mounted","isn't mounted","mountpoint","cgroup v2","cgroup2","memory cgroup","failed to find","devices controller","cgroup mount","mount path","cgroup driver","failed to mount","cgroup namespace"]:
+                if label in log: print("DAEMON_HINT",label)
             raise GateError()
         if nsrun(["docker","info"],check=False,timeout=5).returncode==0:
             break
@@ -282,7 +294,7 @@ def main():
     phase="PF01"
     try:
         runner_gate()
-        ROOT=Path(tempfile.mkdtemp(prefix="synthetic-pf-",dir=os.environ["RUNNER_TEMP"]))
+        ROOT=Path(tempfile.mkdtemp(prefix="pf-",dir="/tmp"))
         (ROOT/"home").mkdir(mode=0o700)
         pins=prep()
         isolated_daemon(pins)
@@ -295,12 +307,14 @@ def main():
         # Full workflow-level log review remains external evidence.
         report("PF05","NOT_RUN")
     except (Exception,KeyboardInterrupt):
+        import traceback
+        print("GATE_LINES",*[f.lineno for f in traceback.extract_tb(sys.exc_info()[2]) if f.filename==__file__],flush=True)
         report(phase,"BLOCKED" if phase=="PF01" and ROOT is None else "FAIL")
     finally:
         removed=cleanup() if ns_created else False
         if ROOT:
             try:
-                require(ROOT.parent==Path(os.environ["RUNNER_TEMP"]) and ROOT.name.startswith("synthetic-pf-"))
+                require(ROOT.parent==Path("/tmp") and re.fullmatch("pf-[a-z0-9_]{8}",ROOT.name))
                 run(["sudo","-n","rm","-rf","--",ROOT])
                 removed=removed and not ROOT.exists()
             except Exception:
