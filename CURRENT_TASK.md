@@ -1,3 +1,7 @@
+# GOAL 03.1-R クラウド正本
+2026-12-16 JST 利用者①承認済み。develop/cloud-integration を正本に切替。基点 0a7697807795c4042b2e9848ae9fbafc0035ab77 をクリーン取得し[必須53/53合格](https://github.com/yasukawa238/mergenavi-web/actions/runs/49746966343)。元PC回収前の本体先行を承認済み。作業ブランチで検証後に合格SHAのみ反映。元PC回収時は三者比較。過去の保留条件はこの範囲で更新。
+
+## 過去の記録と手順
 # GOAL 03.1-R ｜ Cloud First 開発
 
 **[方針・詳細4項目承認済み](docs/DECISIONS.md)。Cloudで既存の合成版を起動・試験済み。** 起動補助は条件付き承認済み。Cloud環境外での停止条件を満たさず、保存を停止。元PCの保全・照合はBLOCKED。照合前の重複実装、実通信、本番操作は行わない。GOAL 04は保留。
