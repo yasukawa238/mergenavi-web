@@ -9,7 +9,7 @@ const appFiles = new Map([
   ['/', ['index.html', 'text/html']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
-  ...['telemetry', 'route', 'route-io', 'profile', 'eta', 'quality', 'runtime'].map(name =>
+  ...['telemetry', 'route', 'route-io', 'profile', 'eta', 'quality', 'runtime', 'wgs84', 'vendor/geographiclib-geodesic'].map(name =>
     ['/common/' + name + '.mjs', ['common/' + name + '.mjs', 'text/javascript']]),
 ]);
 const leafFiles = new Map([
