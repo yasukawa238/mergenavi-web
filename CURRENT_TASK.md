@@ -31,17 +31,11 @@ python3 -B tools/merge_preview.py --port 8765
 - 再起動時はこの環境の /workspace/work で、PREVIEW_HOST に現在のHTTPプレビューのホスト名のみを指定して `python3 -B cloud_preview.py` を実行。既存の tools/merge_preview.py の配信リストとCSPを維持し、許可ホストを確認してから既存ハンドラに渡す。地図配信は無効。環境固有のURLは記録しない。
 - 起動補助と画面確認用スクリプトはCloud作業領域限定。新規環境には自動移行しない。補助がない環境では内部確認に限定し、保存条件を満たすまで起動補助を共有しない。本人限定プレビューは常設公開ではない。
 
-## GitHub Actionsでの一時Supabase（PF01〜06条件付き実行承認・コード保存済み、起動BLOCKED）
+## GitHub Actionsでの一時Supabase（PF01〜06）
 
-[クラウド完結の代替起動方式](reports/goal03_1/cloud_launch_alternative.md)を調査済み。接続機能のbranch作成・fast-forward ref更新を利用する一回限りの専用実行branchを推奨。既存タグ方式・既存試験branchは保持。Pages履歴は21/21 mainだが現設定は未確認。方式変更承認と配信元の確認後にのみ実行する。候補ガード論理16/16期待通り、実workflow・ジョブは未実施。
+専用ブランチ方式を承認済み。Pages配信元は利用者提示画面で main / (root) を確認。専用基点 4e91ee0c4e924265e103634c60c2c0de076b3b3c から新規実行ブランチを作り、対象SHAに1回のみfast-forward。初回 [Actions実行](https://github.com/yasukawa238/mergenavi-web/actions/runs/49697279093) で発火確認。旧タグは発行しない。
 
-[実行前確認](reports/goal03_1/ephemeral_supabase_preflight.md)で公開・無料標準ランナー条件、既存CI成功、固定CLI候補を確認。新規 workflow_dispatch は既定ブランチ main への配置が必要で、main無変更と両立しない。隔離ブランチ＋専用タグ起動を利用者が正式承認。合成基盤の[専用コード](https://github.com/yasukawa238/mergenavi-web/tree/ci/ephemeral-supabase-preflight)（固定SHA 4e91ee0c4e924265e103634c60c2c0de076b3b3c）を保存済み。起動前にPages配信元とタグ発行権限の確認が必要。アプリ依存のCI-S01〜12/R01〜R18は原本照合後。専用workflowのみ保存済み。タグは未作成、ジョブ未実行。PF05は実ログ監査を要し、スクリプト単体ではPASSにしない。
-
-[詳細設計](reports/goal03_1/ephemeral_supabase_design.md)を保存済み。固定版・費用条件の再確認、合成スキーマ・認可詳細、ログ安全性をゲートとし、CI-S01〜12候補をR07/R14等に紐付けた。原本照合まで実装は保留、workflow配置・実行は別ゲート。
-
-[公式のCI例](https://supabase.com/docs/guides/local-development/testing/overview)に基づき、Dockerを利用できる一時Linuxランナーで技術的に可能。開発SHAにはSupabaseの構成・マイグレーションがなく、既存のオフライン試験とは別に準備が必要。PCやCodex環境へのSupabase導入は保留。
-
-承認後に限り手動起動・読取権限・時間上限の別ジョブで、固定版CLIと合成スキーマを使い supabase start → supabase test db → 必要な認可・通信試験 → 成否を問わず停止・破棄。接続先をランナー内に限定し、本番シークレット、リモート連携、実データ、外部トンネルを使わない。承認済みスキーマ、無料条件、実行容量、公開ログの安全性を確認できるまで実行しない。既存の必須ゲートは維持する。
+公開標準ランナー、追加費用ゼロ、合成データ、外部通信のない試験ネットワーク、秘密情報非出力を維持。PF05は実ログ確認必須。PF06は後片付けの証跡が必要。最新の試行結果・残課題は [STATUS末尾](STATUS.md) 参照。アプリ依存のCI-S01〜12/R01〜R18は原本照合後。[設計](reports/goal03_1/ephemeral_supabase_design.md)・[方式の比較](reports/goal03_1/cloud_launch_alternative.md)。
 
 ## 原本を保全してから開発を移す
 
