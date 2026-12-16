@@ -81,3 +81,6 @@ python3 -B tools/merge_preview.py --port 8765
 先行承認分の合成2端末通信試験は[実行13](https://github.com/yasukawa238/mergenavi-web/actions/runs/49713221427)で完了。実装照合、実機、自動復旧、アプリ状態管理は未検証。元PCと本体は変更しない。
 
 [試行14](https://github.com/yasukawa238/mergenavi-web/actions/runs/49725451301) 合成の通信異常・復旧確認済み。実機・無通信の自動監視・本体への接続は未検証。原本照合条件を維持。
+
+## 2026-12-16 JST 正本移行の計画策定
+[移行案](reports/goal03_1/cloud_source_plan.md)を作成。利用者の①は計画策定。切替・本体実装は未承認。元PCの2 SHAは取得不可。基点0a76978、公開main 984eab0。新規候補 develop/cloud-integration は未作成。原本照合前の先行範囲と公開リポジトリへの保存可否を決定後に着手。管理文書のみ、試験再実行なし。
