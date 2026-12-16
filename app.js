@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
-import { legacyEta } from "./common/eta.mjs";
+import { legacyEta, calculateEta, calculateGap } from "./common/eta.mjs";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabase-config.js";
 const APP_VERSION="0.6.4";
 let receiverGate=null;
@@ -1446,6 +1446,10 @@ function targetGapText(){
 function currentControlGap(m,g){
   const control=$("controlRole").value;
   if(!m||!g||!Number.isFinite(m.eta)||!Number.isFinite(g.eta))return null;
+  if(isolatedReceiver){
+    const eta=v=>({status:"valid",seconds:v.eta});
+    return calculateGap(eta(control==="main"?m:g),eta(control==="main"?g:m)).seconds;
+  }
   return control==="main" ? m.eta-g.eta : g.eta-m.eta;
 }
 
@@ -1652,7 +1656,34 @@ $("indoorSimResetBtn").onclick=()=>{
 setInterval(()=>{$("cloudAge").textContent=lastCloudRx?`${((Date.now()-lastCloudRx)/1000).toFixed(1)} s`:"-- s";$("age").textContent=lastGpsTimestamp?`${Math.max(0,(Date.now()-lastGpsTimestamp)/1000).toFixed(2)} s`:"-- s";refreshDashboard();if(logRecording)updateLogUi()},500);
 
 if(isolatedReceiver){
-  window.installSyntheticReceiver=(monitor,clock,runId)=>{
+  window.installGpsReceiver=async({quality,clock,paths,policy})=>{
+    const {buildRoute,project,remainingDistance}=await import("./common/route.mjs");
+    const {wgs84Enu,horizontalDistance}=await import("./common/wgs84.mjs");
+    const {createQualityMonitor}=await import("./common/quality.mjs");
+    const plans=new Map(), prior=new Map();
+    for(const id of ["main","merge"]){
+      const route=buildRoute(paths[id].points,wgs84Enu);
+      const stationM=paths[id].targetM??route.lengthM;
+      if(!Number.isFinite(stationM)||stationM<=0||stationM>route.lengthM)throw Error("Invalid target");
+      plans.set(id,{route,stationM});
+    }
+    const monitor=createQualityMonitor({...quality,distanceM:horizontalDistance});
+    const derive=(id,signals)=>{
+      const target=plans.get(id);
+      const projection=project(target.route,signals.position.value,policy,{
+        headingDeg:signals.heading.value,previousStationM:prior.get(id)
+      });
+      const distance=remainingDistance(target.route,projection,target);
+      if(!distance || distance.signedM<=0)return null;
+      const estimate=calculateEta({stationM:projection.stationM,targetM:target.stationM,
+        speedMps:signals.speed.value,state:"running",sectorEnabled:false,qualityValid:true,method:"A"});
+      if(estimate.selected.status!=="valid")return null;
+      prior.set(id,projection.stationM);
+      return {projection,remaining:distance.remainingM,eta:estimate.selected.seconds};
+    };
+    return window.installSyntheticReceiver(monitor,clock,quality.runId,derive);
+  };
+  window.installSyntheticReceiver=(monitor,clock,runId,derive=null)=>{
     const routes=new Map(), sequences=new Map();
     let online=true;
     const input=()=>({nowS:clock(),connected:online,routing:routes});
@@ -1677,11 +1708,13 @@ if(isolatedReceiver){
         if(n!==last+1)return stop("gap");
         const signals=frame.signals;
         if(!["position","speed","heading","accuracy"].every(k=>signals?.[k]?.value!=null) ||
-           !Number.isFinite(frame.eta)||frame.eta<0||!monitor.ingest(frame,clock()))return stop("invalid");
-        routes.set(id,frame.projection);
+           !monitor.ingest(frame,clock()))return stop("invalid");
+        const fix=derive?derive(id,signals):frame;
+        if(!fix||!Number.isFinite(fix.eta)||fix.eta<0)return stop("no-estimate");
+        routes.set(id,fix.projection);
         return receiveTelemetry({role:id,data:{...signals.position.value,
           speed:signals.speed.value,accuracy:signals.accuracy.value,
-          heading:signals.heading.value,eta:frame.eta}});
+          heading:signals.heading.value,eta:fix.eta,remaining:fix.remaining}});
       },
       connected(value){online=value===true;if(!online)stop("disconnect")},
       reset(){return monitor.reset(input())},
