@@ -31,7 +31,9 @@ python3 -B tools/merge_preview.py --port 8765
 - 再起動時はこの環境の /workspace/work で、PREVIEW_HOST に現在のHTTPプレビューのホスト名のみを指定して `python3 -B cloud_preview.py` を実行。既存の tools/merge_preview.py の配信リストとCSPを維持し、許可ホストを確認してから既存ハンドラに渡す。地図配信は無効。環境固有のURLは記録しない。
 - 起動補助と画面確認用スクリプトはCloud作業領域限定。新規環境には自動移行しない。補助がない環境では内部確認に限定し、保存条件を満たすまで起動補助を共有しない。本人限定プレビューは常設公開ではない。
 
-## GitHub Actionsでの一時Supabase（PF01〜06）
+## GitHub Actionsでの一時Supabase（標準Docker・合成試験完了）
+
+[最終実行12](https://github.com/yasukawa238/mergenavi-web/actions/runs/49701350621) は外部ログ監査込みでPF01〜06合格。Actions自体は監査待ち終了コード1。CLIの版を確認し、5サービスはDockerで個別起動。アプリ統合・実端末通信は未判定。次は元PCの保全・照合後にアプリ依存の試験を検討。
 
 専用ブランチ方式を承認済み。Pages配信元は利用者提示画面で main / (root) を確認。専用基点 4e91ee0c4e924265e103634c60c2c0de076b3b3c から新規実行ブランチを作り、対象SHAに1回のみfast-forward。初回 [Actions実行](https://github.com/yasukawa238/mergenavi-web/actions/runs/49697279093) で発火確認。旧タグは発行しない。
 
