@@ -1,6 +1,8 @@
 # GOAL 03.1-R クラウド正本
 2026-12-16 JST 利用者①承認済み。develop/cloud-integration を正本に切替。基点 0a7697807795c4042b2e9848ae9fbafc0035ab77 をクリーン取得し[必須53/53合格](https://github.com/yasukawa238/mergenavi-web/actions/runs/49746966343)。元PC回収前の本体先行を承認済み。作業ブランチで検証後に合格SHAのみ反映。元PC回収時は三者比較。過去の保留条件はこの範囲で更新。
 
+最新合格SHA 2dd092d104841ac89ac7739a2527cc07e93f2f16。app.jsの受信分離・隔離画面での品質監視連携を確認。[変更後の実行](https://github.com/yasukawa238/mergenavi-web/actions/runs/49747415587)。次は既存合成GPSからの信号時刻・経路投影・ETA計算と受信処理を接続し、固定入力を実演算へ置換する。実接続・運用値・実機使用は別承認。
+
 ## 過去の記録と手順
 # GOAL 03.1-R ｜ Cloud First 開発
 
