@@ -1,7 +1,7 @@
 name: Isolated synthetic Supabase preflight
 on:
   push:
-    tags: ['ci-ephemeral-supabase-preflight-20261216-01']
+    branches: ['ci/ephemeral-supabase-run-20261216-01']
 permissions:
   contents: read
 concurrency:
@@ -12,8 +12,10 @@ jobs:
     if: >-
       github.repository == 'yasukawa238/mergenavi-web' &&
       github.event.repository.visibility == 'public' &&
-      github.event.created && !github.event.deleted &&
-      github.ref == 'refs/tags/ci-ephemeral-supabase-preflight-20261216-01' &&
+      github.event.before == '4e91ee0c4e924265e103634c60c2c0de076b3b3c' &&
+      github.event.after == github.sha &&
+      !github.event.created && !github.event.deleted && !github.event.forced &&
+      github.ref == 'refs/heads/ci/ephemeral-supabase-run-20261216-01' &&
       github.actor == 'yasukawa238' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 20

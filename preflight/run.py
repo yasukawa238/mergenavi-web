@@ -15,7 +15,8 @@ import urllib.error
 import urllib.request
 
 HERE = Path(__file__).resolve().parent
-TAG = "refs/tags/ci-ephemeral-supabase-preflight-20261216-01"
+BRANCH = "refs/heads/ci/ephemeral-supabase-run-20261216-01"
+BASE = "4e91ee0c4e924265e103634c60c2c0de076b3b3c"
 REPO = "yasukawa238/mergenavi-web"
 URL = "https://github.com/supabase/cli/releases/download/v3.6.0/supabase_3.6.0_linux_amd64.tar.gz"
 SHA256 = "cbba6a39960ff3b4ca8c8052c0ae41dd150d15f0fa50fe1d86e29e2e96890327"
@@ -45,13 +46,15 @@ def report(pid, result):
 def runner_gate():
     env = os.environ
     for k,v in {"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":REPO,
-                "GITHUB_EVENT_NAME":"push","GITHUB_REF":TAG,"GITHUB_RUN_ATTEMPT":"1",
+                "GITHUB_EVENT_NAME":"push","GITHUB_REF":BRANCH,"GITHUB_RUN_ATTEMPT":"1",
                 "RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux",
                 "RUNNER_ARCH":"X64","GITHUB_ACTOR":"yasukawa238"}.items():
         require(env.get(k)==v)
     event=json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
-    require(event["repository"]["visibility"]=="public" and event["created"] and not event["deleted"])
-    require(event["ref"]==TAG and event["after"]==env["GITHUB_SHA"])
+    require(event["repository"]["visibility"]=="public")
+    require(all(event.get(k) is False for k in ("created","deleted","forced")))
+    require(event["before"]==BASE and event["after"]!=BASE)
+    require(event["ref"]==BRANCH and event["after"]==env["GITHUB_SHA"])
     require(re.fullmatch(r"[0-9a-f]{40}",env["GITHUB_SHA"]))
     require(out(["git","rev-parse","HEAD"])==env["GITHUB_SHA"])
     require(out(["git","status","--porcelain"])=="")
