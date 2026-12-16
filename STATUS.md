@@ -4,7 +4,7 @@
 
 ## 現在のGOALと進捗
 
-**最新更新**：詳細4項目承認・独立した一時Supabase設計完了。以降の過去記録は当時の状態を保持し、最新判定は末尾を参照。
+**最新更新**　専用ブランチ起動成功。PF01・06失敗、試行上限で停止。末尾参照。
 
 [Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
@@ -115,3 +115,18 @@ ChatGPTで既存設計・試験計画と[ローカル追加44件の証跡](https
 - Actions全39件：旧回帰18件がdevelop/phase1、Pages配信21件がmain。最新[Pages配信](https://github.com/yasukawa238/mergenavi-web/actions/runs/38877240771)はmain SHA 984eab0、build/deploy/report成功。現在の設定は直接取得できず未確認。候補新規実行ref不存在確認済み。
 - 専用実行branchをA（既存タグ専用コード）から作成後、承認済み差分のBへ1回だけfast-forward（force=false、事前SHA照合）する案を推奨。exact ref/before/after/actor/public/非create・delete・force/初回/標準runner等のガード論理モデル16/16期待通り。実workflow/実イベントとは区別する。
 - 方式変更の正式承認と現在のPages配信元確認が残る。起動前条件が充足しない限り新規ref更新・実行なし。Cloud connectorのref更新による起動実績は今回未検証、発火しなければ停止。今回は管理文書3件のみ、費用なし、PF01〜06未実行、既存53件は再実行なし。
+
+## GOAL 03.1-R 専用ブランチ実行（2026-12-16 JST）
+
+利用者承認を docs/DECISIONS.md に記録。Pages は提示画像で main / (root)。専用ブランチ ci/ephemeral-supabase-run-20261216-01〜05 を各1回更新。GitHub Actions 起動成功。各候補のPython起動条件模擬試験は22/22。実PFとは別集計。
+
+- [試行1](https://github.com/yasukawa238/mergenavi-web/actions/runs/49697279093) `56e57c66afa5ac65774a234f31986f393a9cc8e4`
+- [試行2](https://github.com/yasukawa238/mergenavi-web/actions/runs/49697470715) `49951897f634bced667354789045b876ca21b56a`
+- [試行3](https://github.com/yasukawa238/mergenavi-web/actions/runs/49697632030) `c1a52aff87bed47334ecd78c0c59d79df86b23d4`
+- [試行4](https://github.com/yasukawa238/mergenavi-web/actions/runs/49697861968) `4497d4064cdc56a14d606daf7d57f8d1bc7af3ec`
+- [試行5](https://github.com/yasukawa238/mergenavi-web/actions/runs/49698156712) `b6281597c17f3a53227d0e000900735827c23fcf`
+
+試行1〜4はPF01 FAIL、PF02〜05 NOT_RUN、PF06 FAIL。5イメージ取得後に停止。2で隔離デーモン起動失敗を特定、3でtimeout、4でcgroup/mountを記録。5は一時マウント範囲を限定しcgroupfsを指定。試験期待値と通信遮断条件は維持。
+
+試行5もPF01・06 FAIL、PF02〜05 NOT_RUN。CGROUP_V2 True、devices cgroup、mount、デーモン起動失敗を検出。根因未確定。Supabase startには未到達。通常の破棄確認が成立せず、残存有無は不明。5回上限でBLOCKED。再試行せず、次案は既設Dockerを使い試験コンテナだけを外部接続不可のネットワークに限定する構成の設計・同等性確認。実行前に方式と試行再開を要承認。
+main・develop/phase1・専用基点のSHA一致。アプリ変更なし、必須53件再実行なし。本番・元PC・AWS未操作。GOAL04保留。
