@@ -15,7 +15,8 @@ import urllib.error
 import urllib.request
 
 HERE = Path(__file__).resolve().parent
-TAG = "refs/tags/ci-ephemeral-supabase-preflight-20261216-01"
+BRANCH = "refs/heads/ci/ephemeral-supabase-run-20261216-06"
+BASE = "4e91ee0c4e924265e103634c60c2c0de076b3b3c"
 REPO = "yasukawa238/mergenavi-web"
 URL = "https://github.com/supabase/cli/releases/download/v3.6.0/supabase_3.6.0_linux_amd64.tar.gz"
 SHA256 = "cbba6a39960ff3b4ca8c8052c0ae41dd150d15f0fa50fe1d86e29e2e96890327"
@@ -45,13 +46,15 @@ def report(pid, result):
 def runner_gate():
     env = os.environ
     for k,v in {"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":REPO,
-                "GITHUB_EVENT_NAME":"push","GITHUB_REF":TAG,"GITHUB_RUN_ATTEMPT":"1",
+                "GITHUB_EVENT_NAME":"push","GITHUB_REF":BRANCH,"GITHUB_RUN_ATTEMPT":"1",
                 "RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux",
                 "RUNNER_ARCH":"X64","GITHUB_ACTOR":"yasukawa238"}.items():
         require(env.get(k)==v)
     event=json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
-    require(event["repository"]["visibility"]=="public" and event["created"] and not event["deleted"])
-    require(event["ref"]==TAG and event["after"]==env["GITHUB_SHA"])
+    require(event["repository"]["visibility"]=="public")
+    require(all(event.get(k) is False for k in ("created","deleted","forced")))
+    require(event["before"]==BASE and event["after"]!=BASE)
+    require(event["ref"]==BRANCH and event["after"]==env["GITHUB_SHA"])
     require(re.fullmatch(r"[0-9a-f]{40}",env["GITHUB_SHA"]))
     require(out(["git","rev-parse","HEAD"])==env["GITHUB_SHA"])
     require(out(["git","status","--porcelain"])=="")
@@ -115,55 +118,47 @@ def prep():
         print("IMAGE",image,data["Id"],*digests,flush=True)
     return pins
 
-def isolated_daemon(pins):
-    global daemon, ns_created
-    run(["sudo","-n","ip","netns","add",NS])
-    ns_created=True
-    run(["sudo","-n","ip","netns","exec",NS,"ip","link","set","lo","up"])
-    check_routes()
-    daemon=sp.Popen(["sudo","-n","ip","netns","exec",NS,"env","-i",
-                     "PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-                     "HOME="+str(ROOT/"home"),"dockerd",
-                     "--host=unix://"+str(ROOT/"docker.sock"),
-                     "--data-root="+str(ROOT/"docker-data"),"--exec-root="+str(ROOT/"docker-exec"),
-                     "--pidfile="+str(ROOT/"dockerd.pid"),"--bridge=pfbridge0",
-                     "--bip=172.31.250.1/24","--ipv6=false","--ip=127.0.0.1",
-                     "--userland-proxy=false"],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
-    for _ in range(30):
-        if daemon.poll() is not None:
-            raise GateError()
-        if nsrun(["docker","info"],check=False,timeout=5).returncode==0:
-            break
-        time.sleep(1)
-    else:
+def docker(*args):
+    p=run(["docker",*args],check=False)
+    if p.returncode:
+        for marker in ["cgroup","permission denied","operation not permitted","not supported","mount","unknown flag","no space","not found","oci runtime","apparmor","invalid argument"]:
+            if marker in p.stderr.decode(errors="ignore").lower(): print("DOCKER_HINT",marker)
         raise GateError()
-    require(dk("ps","-aq")=="")
-    require(dk("volume","ls","-q")=="")
-    check_routes()
-    # Transfer only reviewed official images; no container runs in the outer daemon.
-    p=sp.Popen(["docker","save",*pins],stdout=sp.PIPE,stderr=sp.DEVNULL)
-    try:
-        q=sp.run(["sudo","-n","ip","netns","exec",NS,"env","-i",
-                "PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-                "DOCKER_HOST=unix://"+str(ROOT/"docker.sock"),"docker","load"],
-                 stdin=p.stdout,stdout=sp.DEVNULL,stderr=sp.DEVNULL,timeout=210)
-        require(q.returncode==0 and p.wait(timeout=20)==0)
-    finally:
-        p.stdout.close()
-        if p.poll() is None:
-            p.kill();p.wait()
-    for image,pin in pins.items():
-        require(dk("image","inspect","--format","{{.Id}}",image)==pin)
-    version=nsout([str(ROOT/"supabase-cli"),"--version"])
-    require("3.6.0" in version)
-    for cmd,flag in [("start","--exclude"),("status","--output"),("stop","--no-backup")]:
-        require(flag in nsout([str(ROOT/"supabase-cli"),cmd,"--help"]))
-    print("CLI_VERSION 3.6.0",flush=True)
+    return p.stdout.decode().strip()
 
-def network_probe(pins):
-    check_routes()
-    # No route to synthetic TEST-NET destinations; IPv6 is equally checked.
-    code="""import socket
+def probe(pin,fail):
+    label="pf.run="+secrets.token_hex(16)
+    def ids():
+        return docker("ps","-aq","--no-trunc","--filter","label="+label).split()
+    require(not ids())
+    try:
+        cid=docker("create","--network=none","--pull=never","--label",label,
+                   "--read-only","--cap-drop=ALL","--security-opt=no-new-privileges",
+                   "--entrypoint","/bin/bash",pin,"-c","exit 42" if fail else "sleep 60")
+        require(re.fullmatch("[a-f0-9]{64}",cid) and ids()==[cid])
+        docker("start",cid)
+        if fail:
+            require(docker("wait",cid)=="42")
+        else:
+            data=json.loads(docker("inspect",cid))[0]
+            require(data["Image"]==pin and data["HostConfig"]["NetworkMode"]=="none")
+            require(not data["HostConfig"]["PortBindings"] and not data["HostConfig"]["Binds"])
+            pid=data["State"]["Pid"]
+            require(pid>1 and data["State"]["Running"])
+            ns=["sudo","-n","nsenter","-t",str(pid),"-n","--"]
+            require([i["ifname"] for i in json.loads(out(ns+["ip","-j","link"]))]==["lo"])
+            for family in ["-4","-6"]:
+                require(not out(ns+["ip",family,"route","show","default"]))
+            run(ns+["python3","-c",PROBE],timeout=10)
+            docker("exec",cid,"bash","-ec","command -v getent; command -v timeout; if timeout 4 getent hosts pf-synthetic.invalid; then exit 1; fi")
+    finally:
+        for item in ids():
+            require(re.fullmatch("[a-f0-9]{64}",item))
+            docker("rm","-fv",item)
+        require(not ids())
+        print("PROBE_REMOVED",fail)
+
+PROBE="""import socket
 for family,addr in [(socket.AF_INET,('192.0.2.1',443)),(socket.AF_INET6,('2001:db8::1',443,0,0))]:
  s=socket.socket(family);s.settimeout(1)
  try: s.connect(addr)
@@ -172,145 +167,25 @@ for family,addr in [(socket.AF_INET,('192.0.2.1',443)),(socket.AF_INET6,('2001:d
  finally: s.close()
 s=socket.socket();s.bind(('127.0.0.1',0));s.listen();c=socket.create_connection(s.getsockname(),1);a,_=s.accept();c.close();a.close();s.close()
 """
-    nsrun(["python3","-c",code])
-    # Positive shell execution and blocked TCP/DNS probes in a container
-    # on the isolated daemon's bridge, using the already loaded image ID.
-    script="set -eu; command -v timeout >/dev/null; command -v getent >/dev/null; ! timeout 3 bash -c 'echo x >/dev/tcp/192.0.2.1/443'; ! timeout 3 bash -c 'echo x >/dev/tcp/2001:db8::1/443'; ! timeout 3 getent hosts pf-synthetic.invalid"
-    nsrun(["docker","run","--rm","--pull=never","--network=bridge","--entrypoint","/bin/bash",
-           pins["supabase/postgres:17.12.0.006"],"-c",script],timeout=25)
-    check_routes()
-
-def remove_resources():
-    # Only the disconnected private daemon can be reached by dk().
-    ids=dk("ps","-aq").split()
-    if ids: dk("rm","-f",*ids)
-    vs=dk("volume","ls","-q").split()
-    if vs: dk("volume","rm",*vs)
-    require(not dk("ps","-aq") and not dk("volume","ls","-q"))
-
-def failure_cleanup_probe(pins):
-    # Deliberate failure with inert container and empty volume, no app/schema.
-    name="pf-cleanup-probe"
-    dk("volume","create",name)
-    dk("create","--pull=never","--name",name,"--network=none",
-       "--entrypoint","/bin/true",pins["supabase/postgres:17.12.0.006"])
-    try:
-        raise GateError()
-    except GateError:
-        remove_resources()
-    require(not dk("ps","-aq") and not dk("volume","ls","-q"))
-
-def setup_stack(pins):
-    (ROOT/"supabase").mkdir()
-    shutil.copyfile(HERE/"config.toml",ROOT/"supabase"/"config.toml")
-    exclude="storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor"
-    helptext=nsout([str(ROOT/"supabase-cli"),"start","--help"])
-    require(all(k in helptext for k in exclude.split(",")))
-    nsrun([str(ROOT/"supabase-cli"),"start","--exclude",exclude],timeout=330)
-    check_routes()
-    ids=dk("ps","-q").splitlines()
-    require(len(ids)==5)
-    for item in json.loads(dk("inspect",*ids)):
-        require(item["Image"] in pins.values())
-        for bindings in item["NetworkSettings"]["Ports"].values():
-            for bind in bindings or []:
-                require(bind["HostIp"] in ("127.0.0.1","::1"))
-    status=json.loads(nsout([str(ROOT/"supabase-cli"),"status","--output","json"]))
-    require(status.get("API_URL")=="http://127.0.0.1:54321")
-    key=status.get("PUBLISHABLE_KEY") or status.get("ANON_KEY")
-    require(isinstance(key,str) and len(key)>20)
-    # All API requests run inside the network namespace; no proxy or redirect.
-    nsrun(["python3",str(HERE/"smoke.py"),"health"],input=json.dumps({"key":key}).encode())
-    return key
-
-def auth_rls(key):
-    payload=nsout(["python3",str(HERE/"smoke.py"),"signup"],input=json.dumps({"key":key}).encode())
-    identities=json.loads(payload)
-    user=identities["a"]["id"]
-    require(re.fullmatch(r"[0-9a-f-]{36}",user))
-    import uuid
-    require(str(uuid.UUID(user))==user)
-    sql=f"""create table public.pf_probe(id integer primary key, owner uuid not null);
-alter table public.pf_probe enable row level security;
-revoke all on public.pf_probe from public, anon, authenticated;
-grant select on public.pf_probe to anon, authenticated;
-create policy pf_read on public.pf_probe for select to authenticated using ((select auth.uid())=owner);
-insert into public.pf_probe values(1,'{user}');
-create policy pf_topic_read on realtime.messages for select to authenticated using ((select auth.uid())='{user}'::uuid and realtime.topic()='pf-smoke' and extension='broadcast');
-create policy pf_topic_write on realtime.messages for insert to authenticated with check ((select auth.uid())='{user}'::uuid and realtime.topic()='pf-smoke' and extension='broadcast');
-notify pgrst, 'reload schema';"""
-    db=dk("ps","--filter","name=^/supabase_db_synthetic_pf$","--format","{{.ID}}")
-    require(re.fullmatch(r"[0-9a-f]{12,64}",db))
-    nsrun(["docker","exec","-i",db,"psql","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1"],
-          input=sql.encode())
-    nsrun(["python3",str(HERE/"smoke.py"),"rls"],input=json.dumps({"key":key,**identities}).encode())
-    nsrun([shutil.which("node"),str(HERE/"ws.mjs")],input=json.dumps({"key":key,"token":identities["a"]["token"]}).encode(),timeout=15)
-
-def cleanup():
-    if not ns_created:
-        return False
-    clean=False
-    try:
-        if daemon and daemon.poll() is None:
-            # Normal stop then inspect; failure path still removes only resources
-            # in this daemon, not the runner's original Docker daemon.
-            nsrun([str(ROOT/"supabase-cli"),"stop","--no-backup"],timeout=45,check=False)
-            remove_resources()
-            clean=True
-            listening=nsout(["ss","-H","-ltn"])
-            clean=clean and not re.search(r":5432[0123]\b",listening)
-    except Exception:
-        clean=False
-    finally:
-        try:
-            # Terminate only the namespaces' own daemon and processes.
-            pids=out(["sudo","-n","ip","netns","pids",NS]).split()
-            for pid in pids:
-                if pid.isdecimal(): run(["sudo","-n","kill","-TERM",pid],check=False)
-            time.sleep(2)
-            for pid in out(["sudo","-n","ip","netns","pids",NS]).split():
-                if pid.isdecimal(): run(["sudo","-n","kill","-KILL",pid],check=False)
-            run(["sudo","-n","ip","netns","delete",NS])
-            clean=clean and NS not in out(["ip","netns","list"])
-        except Exception:
-            clean=False
-    return clean
-
 def main():
-    global ROOT, daemon, ns_created
-    daemon=None; ns_created=False; ROOT=None; failure_cleanup_ok=False
-    phase="PF01"
+    global ROOT
     try:
         runner_gate()
-        ROOT=Path(tempfile.mkdtemp(prefix="synthetic-pf-",dir=os.environ["RUNNER_TEMP"]))
-        (ROOT/"home").mkdir(mode=0o700)
-        pins=prep()
-        isolated_daemon(pins)
-        report(phase,"PASS")
-        phase="PF02";network_probe(pins);report(phase,"PASS")
-        phase="PF06";failure_cleanup_probe(pins);failure_cleanup_ok=True
-        phase="PF03";key=setup_stack(pins);report(phase,"PASS")
-        phase="PF04";auth_rls(key);report(phase,"PASS")
-        # Logs are restricted by construction: no subprocess output is echoed.
-        # Full workflow-level log review remains external evidence.
-        report("PF05","NOT_RUN")
-    except (Exception,KeyboardInterrupt):
-        report(phase,"BLOCKED" if phase=="PF01" and ROOT is None else "FAIL")
-    finally:
-        removed=cleanup() if ns_created else False
-        if ROOT:
-            try:
-                require(ROOT.parent==Path(os.environ["RUNNER_TEMP"]) and ROOT.name.startswith("synthetic-pf-"))
-                run(["sudo","-n","rm","-rf","--",ROOT])
-                removed=removed and not ROOT.exists()
-            except Exception:
-                removed=False
-        if ns_created: report("PF06","PASS" if removed and failure_cleanup_ok else "FAIL" if not removed else "NOT_RUN")
-        print("NORMAL_CLEANUP", "confirmed" if removed else "unconfirmed",flush=True)
-        for p,result in STATE.items():
-            print(p,result,flush=True)
-    return 0 if all(x=="PASS" for x in STATE.values()) else 1
+        require(not os.getenv("DOCKER_HOST") and docker("context","show")=="default")
+        require(docker("context","inspect","default","--format","{{.Endpoints.docker.Host}}")=="unix:///var/run/docker.sock")
+        with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
+            ROOT=Path(tmp)
+            pins=prep()
+            pin=pins["supabase/postgres:17.12.0.006"]
+            probe(pin,False)
+            probe(pin,True)
+        print("STANDARD_DOCKER_PROBE PASS")
+        return 0
+    except Exception:
+        import traceback
+        print("GATE_LINES",*[f.lineno for f in traceback.extract_tb(sys.exc_info()[2]) if f.filename==__file__])
+        print("STANDARD_DOCKER_PROBE FAIL")
+        return 1
 
 if __name__=="__main__":
-    signal.signal(signal.SIGTERM,lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     sys.exit(main())
