@@ -4,7 +4,7 @@
 
 ## 現在のGOALと進捗
 
-**最新更新** 合成2端末の双方向通信・明示的再接続を確認。詳細は末尾。
+**最新更新** 合成端末の異常切断と復旧手順を確認。末尾参照。
 
 [Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
@@ -164,3 +164,7 @@ develop/phase1 0a76978、main 984eab0。既存証跡の実装 ac990a0839cc23b7d9
 ## 合成端末通信（2026-12-16 JST）
 [実行13](https://github.com/yasukawa238/mergenavi-web/actions/runs/49713221427) 対象 19494a41785d6c7f35e6cad9c060270227d7ccf4。起動条件22/22。個別の合成Authを持つ独立WebSocket 2本でJOIN、非所属Cの権限拒否DENIED、双方向DUPLEX、B正常切断中のA送信ACKと旧Bに追加受信なしOFFLINE、新規B接続REJOIN、新規ID双方向・旧ID再配送なしFRESHを確認。有限観測、最終送受信後650ms。アプリの古いRun排除機能や長期配送保証は対象外。
 PF01〜04・06 PASS、PF05は自動NOT_RUN、外部確認PASS（試験出力の許可形式外0、鍵等の検出0、artifact 0）。監査待ち終了コード1でActionsはfailure。実機・突然の通信断・自動再接続・再承認は未検証。アプリ、既存回帰53件、RTMは変更・再判定なし。main・develop/phase1・旧試験基点のSHA維持。追加有料リソースなし。
+
+## 2026-12-16 JST 異常切断と復旧
+[試行14](https://github.com/yasukawa238/mergenavi-web/actions/runs/49725451301) 271c1e5c4b49cbb467097d9649662132899f88c2。旧6項目と追加5項目通過。FAULTS 合成遅延、無受信、欠番、重複、時刻逆転、旧Run。ABRUPT ループバック中継を破棄し非正常切断、模擬出力と予約を消去。LATCH 再参加・旧Run・新規受信・承認単独で再開なし。RECOVER 新鮮な入力、手動リセット、再承認、次の受信で出力復帰。REORDER 欠番後に遅着しても停止保持。500msは試験値。作業環境で0〜1000msの1001条件を追加照合。起動条件22件合格。
+PF01〜04、06 PASS。PF05自動NOT_RUN、外部監査PASS（出力形式逸脱0、対象鍵パターン検出0、artifact 0）。Actionsは監査待ちexit 1。既存3ブランチのSHA維持。アプリ、物理通知、実電波断、自動再接続、運用閾値は未検証。既存53件再実行・RTM変更なし。
