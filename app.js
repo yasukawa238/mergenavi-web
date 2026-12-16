@@ -2,7 +2,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import { legacyEta } from "./common/eta.mjs";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabase-config.js";
 const APP_VERSION="0.6.4";
-const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let receiverGate=null;
+const isolatedReceiver=location.origin==="https://app.fixture.invalid" && window.__receiverTest===true;
+const supabase=isolatedReceiver ? null : createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 const map=L.map("map",{maxZoom:22}).setView([35.2281,138.8994],16);
 
@@ -452,12 +454,13 @@ async function leaveChannel(){
 }
 
 $("joinBtn").onclick=async()=>{
+ if(isolatedReceiver)return;
  const sid=sessionId(); if(!sid)return alert("Session IDを入力してください");
  await leaveChannel(); $("cloudBadge").textContent="接続中..."; $("cloudBadge").className="badge wait";
  channel=supabase.channel(`mergenavi:${sid}`,{config:{broadcast:{self:false,ack:true},presence:{key:clientId}}});
  channel
  .on("broadcast",{event:"state"},({payload})=>{lastCloudRx=Date.now();applyRemoteState(payload)})
- .on("broadcast",{event:"telemetry"},({payload})=>{lastCloudRx=Date.now();if(payload?.role && Object.prototype.hasOwnProperty.call(payload,"data")){telemetry[payload.role]=payload.data;refreshDashboard()}})
+ .on("broadcast",{event:"telemetry"},({payload})=>receiveTelemetry(payload))
  .on("broadcast",{event:"mergePoint"},({payload})=>{lastCloudRx=Date.now();if(payload?.point && (payload?.fromRole==="setup" || !isMaster()))setMergePoint(payload.point,false)})
  .on("broadcast",{event:"route"},({payload})=>{lastCloudRx=Date.now();if(payload?.role&&Array.isArray(payload?.points))setRoute(payload.role,payload.points,false)})
  .on("broadcast",{event:"commonSettings"},({payload})=>{
@@ -1509,8 +1512,19 @@ function renderVehicle(r,data){
   const age=Number.isFinite(data.clientSentAt)?(Date.now()-data.clientSentAt)/1000:null;
   d.innerHTML=`${kmh!=null?kmh.toFixed(1)+" km/h":"-- km/h"} / ${Number.isFinite(data.remaining)?data.remaining.toFixed(0)+" m":"-- m"}${data.testMode?'<span class="testTag">TEST</span>':(age!=null?" / "+age.toFixed(1)+"s old":"")}`;
 }
+// Shared receive boundary. The offline fixture never constructs a Cloud client.
+function receiveTelemetry(payload){
+  if(!payload || !["main","merge"].includes(payload.role) ||
+     !Object.prototype.hasOwnProperty.call(payload,"data"))return false;
+  lastCloudRx=Date.now();
+  telemetry[payload.role]=payload.data;
+  refreshDashboard();
+  return true;
+}
+
 function refreshDashboard(){
-  const m=telemetry.main,g=telemetry.merge;
+  const allowed=!isolatedReceiver || receiverGate?.allowed();
+  const m=allowed?telemetry.main:null,g=allowed?telemetry.merge:null;
   renderVehicle("main",m);
   renderVehicle("merge",g);
   updateVehicleMapMarker("main",m);
@@ -1524,7 +1538,7 @@ function refreshDashboard(){
 
   if(targetSummary)targetSummary.textContent=targetGapText();
 
-  const gap=currentControlGap(m,g);
+  const gap=isolatedReceiver && role()!==$("controlRole").value ? null : currentControlGap(m,g);
   if(!Number.isFinite(gap)){
     inst.innerHTML='<span class="instructionLabel">WAIT</span>';
     inst.className="instructionText neutral";
@@ -1636,3 +1650,45 @@ $("indoorSimResetBtn").onclick=()=>{
   toast("疑似走行 RESET");
 };
 setInterval(()=>{$("cloudAge").textContent=lastCloudRx?`${((Date.now()-lastCloudRx)/1000).toFixed(1)} s`:"-- s";$("age").textContent=lastGpsTimestamp?`${Math.max(0,(Date.now()-lastGpsTimestamp)/1000).toFixed(2)} s`:"-- s";refreshDashboard();if(logRecording)updateLogUi()},500);
+
+if(isolatedReceiver){
+  window.installSyntheticReceiver=(monitor,clock,runId)=>{
+    const routes=new Map(), sequences=new Map();
+    let online=true;
+    const input=()=>({nowS:clock(),connected:online,routing:routes});
+    const allowed=()=>monitor.state==="armed" && monitor.check(input());
+    const stop=reason=>{
+      monitor.suppress(clock(),reason);
+      routes.clear();
+      telemetry.main=telemetry.merge=null;
+      refreshDashboard();
+      return false;
+    };
+    receiverGate={allowed};
+    return {
+      receive(frame){
+        if(!online || frame?.runId!==runId)return false;
+        const id=frame.participantId, n=frame.sequence;
+        if(!["main","merge"].includes(id))return false;
+        if(monitor.state==="armed"&&!allowed())stop("expired");
+        const last=sequences.get(id)||0;
+        if(!Number.isSafeInteger(n)||n<=last)return false;
+        sequences.set(id,n);
+        if(n!==last+1)return stop("gap");
+        const signals=frame.signals;
+        if(!["position","speed","heading","accuracy"].every(k=>signals?.[k]?.value!=null) ||
+           !Number.isFinite(frame.eta)||frame.eta<0||!monitor.ingest(frame,clock()))return stop("invalid");
+        routes.set(id,frame.projection);
+        return receiveTelemetry({role:id,data:{...signals.position.value,
+          speed:signals.speed.value,accuracy:signals.accuracy.value,
+          heading:signals.heading.value,eta:frame.eta}});
+      },
+      connected(value){online=value===true;if(!online)stop("disconnect")},
+      reset(){return monitor.reset(input())},
+      approve(){const ok=monitor.approve(input(),true);refreshDashboard();return ok},
+      tick:refreshDashboard,
+      schedule:item=>monitor.schedule(item,input()),
+      drain:()=>monitor.drain(input())
+    };
+  };
+}
