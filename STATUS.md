@@ -4,7 +4,7 @@
 
 ## 現在のGOALと進捗
 
-**最新更新** develop/cloud-integration 正本切替・初回受信統合合格。末尾参照。
+**最新更新** 合成GPS・経路・ETA A・GAPの画面結合合格。末尾参照。
 
 [Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
@@ -177,3 +177,8 @@ PF01〜04、06 PASS。PF05自動NOT_RUN、外部監査PASS（出力形式逸脱0
 - [基点](https://github.com/yasukawa238/mergenavi-web/actions/runs/49746966343) 0a76978 必須53/53。
 - [統合後](https://github.com/yasukawa238/mergenavi-web/actions/runs/49747415587) 2dd092d104841ac89ac7739a2527cc07e93f2f16 必須53/53、FAIL 0、NOT_RUN 1、BLOCKED 5。追加receiver.cjsは幅1280/390各35アサーション。作業ブランチの2ファイル差分を確認し正本に早送り反映、先端再取得一致。回帰用ワークフローは専用ciブランチのみ。
 - app.jsの通常受信はmain/mergeのみに限定。新しい監視処理はapp.fixture.invalidかつ明示フラグの隔離試験限定。既存quality.mjsを利用。調整側指示、切断時WAIT・ETA消去・予約取消、再承認、旧Run・重複・無受信・欠番・遅着を検証。モニター入力の時計・投影・ETAは合成値。実端末・物理通知・本番・アプリとSupabaseの実結合は未検証。旧追加44件・SQL1件の合格流用なし。GOAL04保留。
+
+## 2026-12-16 JST 合成GPS結合
+正本 develop/cloud-integration 6997b410dd3124b7d2e4bcb250115bb24ae1d1f7。app.js、tests/goal01/browser.cjs、receiver.cjsの3件。旧main・develop/phase1維持。
+[初回](https://github.com/yasukawa238/mergenavi-web/actions/runs/49752088810)は照合用SHA更新漏れで試験前停止。[再実行](https://github.com/yasukawa238/mergenavi-web/actions/runs/49752237802) は同一候補で必須53/53 PASS、FAIL 0、NOT_RUN 1、BLOCKED 5。幅1280/390各69アサーション（既存35含む）。ネットワーク隔離、模擬GPS、指定経路、信号別時刻。受信ETA 999を無視しWGS84・ENUで投影。10m/sで残100/150mから10/15秒、調整車切替で+5/-5秒、移動後9.5秒。逆向き、停止、精度低下、欠損、遅延、逸脱、鮮度切れでWAITと数値非表示を確認。
+試験専用入口のA方式。実GPS、地図編集からの自動取込、速度セクターB/C結合、合流点通過後の運用、距離精度認定、実機は今回の合格対象外。元PC照合とGOAL04保留。
