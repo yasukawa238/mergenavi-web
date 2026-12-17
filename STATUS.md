@@ -4,7 +4,7 @@
 
 ## 現在のGOALと進捗
 
-**最新更新** 合成GPS・経路・ETA A・GAPの画面結合合格。末尾参照。
+**最新更新** 合成GPS経路に速度計画・A/B/C比較を統合。末尾参照。
 
 [Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
@@ -182,3 +182,7 @@ PF01〜04、06 PASS。PF05自動NOT_RUN、外部監査PASS（出力形式逸脱0
 正本 develop/cloud-integration 6997b410dd3124b7d2e4bcb250115bb24ae1d1f7。app.js、tests/goal01/browser.cjs、receiver.cjsの3件。旧main・develop/phase1維持。
 [初回](https://github.com/yasukawa238/mergenavi-web/actions/runs/49752088810)は照合用SHA更新漏れで試験前停止。[再実行](https://github.com/yasukawa238/mergenavi-web/actions/runs/49752237802) は同一候補で必須53/53 PASS、FAIL 0、NOT_RUN 1、BLOCKED 5。幅1280/390各69アサーション（既存35含む）。ネットワーク隔離、模擬GPS、指定経路、信号別時刻。受信ETA 999を無視しWGS84・ENUで投影。10m/sで残100/150mから10/15秒、調整車切替で+5/-5秒、移動後9.5秒。逆向き、停止、精度低下、欠損、遅延、逸脱、鮮度切れでWAITと数値非表示を確認。
 試験専用入口のA方式。実GPS、地図編集からの自動取込、速度セクターB/C結合、合流点通過後の運用、距離精度認定、実機は今回の合格対象外。元PC照合とGOAL04保留。
+
+## 2026-12-17 JST プロファイルとETA
+正本 30fec591df2681e93578d9460ed01cf6bdd14fdc。[隔離実行](https://github.com/yasukawa238/mergenavi-web/actions/runs/50027062387) 必須53/53、FAIL 0、NOT_RUN 1、BLOCKED 5。1280/390各130アサーション（前回69含む）。app.js と tests/goal01/receiver.cjs のみ。main・従来開発SHA維持。
+合成設定で本線10秒、合流残150m・実測10m/s・計画20m/s。A 15秒、B 7.5秒、C 10秒でGAP・指示反転とKEEP確認。減速・停止3秒・加速・上限の例はB/Cとも23秒。未確定停止・実測0・C加速限界超過はWAIT、不成立の上限は設定拒否。折り畳み比較は隔離入口限定。設定は経路ごとの入力で一般向け設定UIと未接続。実機、実車、実運用承認、元PC照合は別管理。
