@@ -1,3 +1,8 @@
+## 2026-12-18 JST PED-03 SDK通信結合
+[試験記録](https://github.com/yasukawa238/mergenavi-web/blob/445e5fed787967b58d5ab971f360853a38e2484c/ped/PED03-integration.md)。アプリa203ae3、試験8c0179c。隔離Supabaseとアプリ通信・計測モジュールの結合5/5。PF01〜04・06 PASS、PF05外部確認合格、監査待ちexit 1でActions全体failure。次は旧Run混入防止・画面結合。実機・本番未実施。
+
+---
+
 ## 2026-12-18 JST PED-03 一時Supabase
 [試験記録](https://github.com/yasukawa238/mergenavi-web/blob/a203ae3dabf4ae7cc5d3d39955254d01950b4fc4/ped/PED03.md) 専用試験aff9da3。3役の接続権限・送信制限・設定・位置配信を合成検証。PF01〜04・06合格、PF05自動未実施・外部確認合格、Actionsは監査待ち終了コードでfailure。アプリ結合、実機、本番未実施。次は通信結合。
 
