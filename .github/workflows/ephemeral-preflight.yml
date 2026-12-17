@@ -1,27 +1,37 @@
-name: Isolated synthetic Supabase preflight
+name: Cloud isolated regression
 on:
   push:
-    tags: ['ci-ephemeral-supabase-preflight-20261216-01']
+    branches: ['ci/cloud-check-20261218-02']
 permissions:
   contents: read
-concurrency:
-  group: synthetic-supabase-preflight
-  cancel-in-progress: false
 jobs:
-  preflight:
+  check:
     if: >-
       github.repository == 'yasukawa238/mergenavi-web' &&
       github.event.repository.visibility == 'public' &&
-      github.event.created && !github.event.deleted &&
-      github.ref == 'refs/tags/ci-ephemeral-supabase-preflight-20261216-01' &&
+      github.event.before == '4e91ee0c4e924265e103634c60c2c0de076b3b3c' &&
+      github.event.after == github.sha && !github.event.created && !github.event.deleted && !github.event.forced &&
       github.actor == 'yasukawa238' && github.run_attempt == 1
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: 5f0bc0c2ff739cba2fc8cf2c3c4ab33f87455e90
+          fetch-depth: 0
           persist-credentials: false
-          fetch-depth: 1
-      - name: Validate and run synthetic preflight
-        shell: bash
-        run: python3 preflight/run.py
+      - name: Offline test
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "5f0bc0c2ff739cba2fc8cf2c3c4ab33f87455e90"
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD
+          node -v
+          npm ci --prefix tests/goal01 --ignore-scripts --no-audit --no-fund
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          sudo ip netns add check
+          sudo ip netns exec check ip link set lo up
+          offline() { sudo ip netns exec check sudo -u "$(id -un)" env -i HOME="$HOME" PATH="$PATH" CHROMIUM_PATH="$CHROMIUM_PATH" "$@"; }
+          offline python3 tests/goal01/run.py
+          offline node tests/goal01/receiver.cjs
+          offline node --test tests/goal03/sector-form.cjs
