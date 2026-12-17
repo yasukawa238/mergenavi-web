@@ -94,3 +94,12 @@ test('run boundary, delayed callbacks, invalid id and timeout',async()=>{
  assert.equal(fresh.s.log.SUMMARY[0].valid,false);
  await fresh.m.close();
 });
+import {reading} from './gps.mjs';
+test('GPS missing signals, age and coordinates',()=>{
+ const p={timestamp:1000,coords:{latitude:0,longitude:0,accuracy:3,speed:null}};
+ assert.equal(reading(p,1100).speed,null);
+ p.coords.speed=0;assert.equal(reading(p,1100).speed,0);
+ assert.throws(()=>reading(p,6001));
+ assert.throws(()=>reading(p,499));
+ p.coords.latitude=91;assert.throws(()=>reading(p,1000));
+});
