@@ -1,10 +1,13 @@
+import {invitations} from './invite.mjs';
+const invite=invitations();
 import {monitor,monitorRoom} from './monitor.mjs';
 let shared=null,fixture=null,link=null,closing=false;
 // Only the isolated harness supplies an authenticated synthetic client.
 // No credentials, endpoint, query string or storage-based activation.
 export function attachSyntheticMonitor(client){
   if(role!=='monitor'||run||fixture||closing||!client?.channel)throw Error('接続状態を確認');
-  shared=monitorRoom(client,'synthetic001');
+  invite.attach(client);
+  shared=monitorRoom(client,'synthetic001',invite.accept);
   fixture=client;
   window.addEventListener('pagehide',()=>{
     stop('画面終了');
@@ -24,6 +27,7 @@ function selectRole(next){
   if(next&&role)return;
   const previous=role;
   role=next;
+  invite.select(role);
   $('safe').checked=false;
   $('pick').hidden=!!role;
   $('roleBar').hidden=!role;
@@ -57,6 +61,7 @@ function refresh(){
   latest=Object.fromEntries(roles.map(r=>[r,tracks[r]?.last]));
   const running=phase==='RUNNING';
   for(const k of [...inputKeys,'load','safe'])$(k).disabled=running;
+  $('issue').disabled=running;
   $('reset').disabled=running;
   $('start').disabled=!!run||closing;
   $('changeRole').disabled=running||closing||!!fixture;
@@ -154,3 +159,8 @@ for(const format of ['csv','json','zip'])$(format).onclick=()=>{
 const deg=m=>m/R*180/Math.PI;
 for(const [k,v] of Object.entries({carslat:0,carslon:0,carelat:0,carelon:deg(50),pedslat:deg(60),pedslon:0,pedelat:deg(60),pedelon:deg(9.6)}))$(k).value=v;
 refresh();courseMap.fit();
+
+export function attachSyntheticParticipant(client){
+  if(!roles.includes(role)||fixture||!client?.channel)throw Error('端末を確認してください');
+  invite.attach(client);
+}
