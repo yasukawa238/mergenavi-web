@@ -7,10 +7,11 @@ test('PED offline mobile + PC',async()=>{
  const b=await launch();
  try{
  for(const width of [390,1280]){
- const p=await b.newPage({viewport:{width,height:844}});
+ const context=await b.newContext({viewport:{width,height:844}});
+ const p=await context.newPage();
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
- await p.route('**/*',route=>{
+ await context.route('**/*',route=>{
   const u=new URL(route.request().url());
   if(u.origin!=='https://ped.invalid'||!/^\/(ped|common)\/(vendor\/)?[\w.-]+\.(html|mjs)$/.test(u.pathname)){
    errors.push(u.pathname);return route.abort();
@@ -31,6 +32,27 @@ test('PED offline mobile + PC',async()=>{
   await p.click('#changeRole');
  }
  await p.click('[data-role="monitor"]');
+ await p.click('#invitePanel summary');
+ await p.click('#issue');
+ const url=await p.inputValue('#inviteUrl');
+ assert.match(url,/^https:\/\/ped\.invalid\/ped\/index\.html#ped=[a-f0-9]{32}$/);
+ assert.ok(await p.isVisible('#qr canvas'));
+ for(const role of ['car','ped']){
+  const guest=await context.newPage();
+  guest.on('pageerror',e=>errors.push(e.message));
+  await guest.goto(url);
+  await guest.click('[data-role="'+role+'"]');
+  assert.equal(await guest.inputValue('#joinUrl'),url);
+  await guest.click('#join');
+  await guest.waitForFunction(()=>document.querySelector('#joinStatus').textContent.includes('参加応答あり'),null,{timeout:3500});
+  await guest.fill('#joinUrl','https://other.invalid/ped/index.html#ped='+'a'.repeat(32));
+  await guest.click('#join');
+  assert.match(await guest.innerText('#joinStatus'),/確認してください/);
+  await guest.close();
+ }
+ await p.click('#issue');
+ assert.notEqual(await p.inputValue('#inviteUrl'),url);
+ await p.click('#invitePanel summary');
  await p.click('#save');
  await p.fill('#offset','1');
  await p.click('#load');
@@ -58,7 +80,7 @@ test('PED offline mobile + PC',async()=>{
  await p.reload();
  assert.ok(await p.isVisible('#pick'));
  assert.deepEqual(errors,[]);
- await p.close();
+ await context.close();
  }
  }finally{await b.close()}
 });
