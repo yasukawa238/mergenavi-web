@@ -1,7 +1,7 @@
 name: Isolated synthetic Supabase preflight
 on:
   push:
-    tags: ['ci-ephemeral-supabase-preflight-20261216-01']
+    branches: ['ci/ephemeral-supabase-run-20261218-28']
 permissions:
   contents: read
 concurrency:
@@ -12,8 +12,10 @@ jobs:
     if: >-
       github.repository == 'yasukawa238/mergenavi-web' &&
       github.event.repository.visibility == 'public' &&
-      github.event.created && !github.event.deleted &&
-      github.ref == 'refs/tags/ci-ephemeral-supabase-preflight-20261216-01' &&
+      github.event.before == '4e91ee0c4e924265e103634c60c2c0de076b3b3c' &&
+      github.event.after == github.sha &&
+      !github.event.created && !github.event.deleted && !github.event.forced &&
+      github.ref == 'refs/heads/ci/ephemeral-supabase-run-20261218-28' &&
       github.actor == 'yasukawa238' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -22,6 +24,24 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: b2f44b82f8c8b47d1f26e5003962d49fda929779
+          path: app-src
+          sparse-checkout: |
+            ped
+            common
+      - name: Prepare isolated application
+        run: |
+          set -eu
+          test "$(git -C app-src rev-parse HEAD)" = b2f44b82f8c8b47d1f26e5003962d49fda929779
+          mkdir "$RUNNER_TEMP/ped-sdk"
+          mv app-src/ped app-src/common "$RUNNER_TEMP/ped-sdk/"
+          mv app-src "$RUNNER_TEMP/ped-checkout"
+          cp preflight/browser.mjs preflight/app.mjs "$RUNNER_TEMP/ped-sdk/"
+          cd "$RUNNER_TEMP/ped-sdk"
+          npm install --prefix . --ignore-scripts --no-fund --no-audit --save-exact @supabase/supabase-js@2.57.4 playwright-core@1.55.0
       - name: Validate and run synthetic preflight
         shell: bash
         run: python3 preflight/run.py
