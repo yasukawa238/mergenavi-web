@@ -26,13 +26,22 @@ body.share .hero{font-size:1.3rem} .stop{position:fixed;bottom:12px;right:14px;z
  #roleTitle{font-size:16px}
 }
 #qr canvas{max-width:100%;height:auto} #invitePanel{margin:12px 0;padding:12px;background:#182431;border-radius:12px} #invitePanel summary{cursor:pointer;padding:10px} #inviteUrl,#joinUrl{display:block;width:100%;font-size:16px;margin:10px 0} #joinStatus{overflow-wrap:anywhere;font-size:22px} body.share #invitePanel{display:none}
+#gpsPanel{background:#101923;padding:15px;border-radius:14px;margin:14px auto;max-width:540px}#gpsPanel button{min-height:48px;margin:6px 0;width:100%}#gpsPanel dl{display:grid;grid-template-columns:auto 1fr;text-align:left;gap:10px}#gpsPanel dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#gpsPanel #gpsSpeed{font-size:24px;color:#69dcce}#gpsStop:enabled{background:#a92d39}#gpsState{font-weight:bold}
 </style></head><body><h1>MargeNavi ｜ PED <small>開発版・合成専用</small></h1><p class="muted">分離コース・GPS計測専用 ｜ 車両と歩行者は物理的に異なる動線。実交錯・衝突試験、運転／歩行指示、安全判定には使用不可。</p>
 <section id="pick"><h2 tabindex="-1" id="pickTitle">この端末の役割を選択</h2>
 <p class="muted">合成計測を試す場合は MONITOR を選んでください。</p>
 <p id="arrival" role="status"></p><div id="cards"><button data-role="car" style="--accent:#76bdff"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 12 3-7h12l3 7v6H3zM3 12h18M6 15h2m8 0h2M5 18v2m14-2v2"/></svg><strong>CAR</strong><span>車両端末</span><small>車両側の位置送信用・準備画面</small></button><button data-role="ped" style="--accent:#52dfb5"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m5 13 2-4 5-2 3 5 4 1M12 7l-2 7 5 3 1 5M10 14l-2 5-4 2"/></svg><strong>PED</strong><span>歩行者端末</span><small>歩行者側の位置送信用・準備画面</small></button><button data-role="monitor" style="--accent:#d1b4ff"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10M5 11h3l2-4 3 7 2-4h4"/></svg><strong>MONITOR</strong><span>監視・設定端末</span><small>試験条件の設定・合成計測・ログ保存</small></button></div></section>
 <div id="roleBar" hidden><h2 id="roleTitle" tabindex="-1"></h2><button id="changeRole">役割を変更</button></div>
 <section id="device" hidden><div id="deviceName"></div><strong id="joinStatus" role="status">未接続</strong>
-<p>GPS 取得停止中 ｜ 送信なし</p><p id="joinNote"></p><label>参加リンク<input type="url" id="joinUrl" autocomplete="off" placeholder="QRから開くかリンクを貼り付け"></label><button id="join">この役割で参加</button></section>
+<div id="gpsPanel">
+<p id="gpsState" role="status">取得停止・送信なし</p>
+<dl><dt>速度</dt><dd id="gpsSpeed">—</dd><dt>水平精度</dt><dd id="gpsAccuracy">—</dd><dt>緯度 / 経度</dt><dd id="gpsPos">—</dd><dt>測位時刻</dt><dd id="gpsTime">—</dd></dl>
+<label><input id="gpsConsent" type="checkbox">この端末だけで現在地を確認する</label>
+<button id="gpsStart" class="primary" disabled>GPS 取得開始</button>
+<button id="gpsStop" disabled>取得・送信停止</button>
+<small>実位置は保存・送信しません。画面を閉じると取得を停止します。</small>
+<button id="simSend" disabled>合成位置の送信を予約（隔離試験専用）</button>
+</div><p id="joinNote"></p><label>参加リンク<input type="url" id="joinUrl" autocomplete="off" placeholder="QRから開くかリンクを貼り付け"></label><button id="join">この役割で参加</button></section>
 <div id="station" hidden><details id="invitePanel"><summary>セッション参加用 QR</summary><p id="inviteLabel"></p><button id="issue">QR を発行・更新</button><div id="qr"></div><input aria-label="参加リンク" readonly id="inviteUrl"><p id="members" role="status"></p></details><section id="net"><button id="save">条件保存</button> <button id="load">条件読込</button> <button id="fit">全体表示</button> <span id="msg">外部通信なし・現在地取得と実タイルは無効</span></section>
 
 <div id="monitor"><section id="config"><h2>02 仮想到達線と計測条件（直線コース）</h2><p class="muted">地図を使う場合は、設定対象を選び、停止中にタップ。実車・実歩行者の経路は物理的に分離してください。</p>
