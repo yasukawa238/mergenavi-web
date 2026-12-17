@@ -49,7 +49,7 @@ const assert=require('node:assert/strict');
    const end={lat:35,lng:139};
    const location=(id,m)=>offsetPosition(end,id==='main'?180:270,m,0);
    const paths=Object.fromEntries(ids.map(id=>[id,{points:[location(id,200),end]}]));
-   const gps=await window.installGpsReceiver({quality,clock:()=>now,paths,
+   let gps=await window.installGpsReceiver({quality,clock:()=>now,paths,
     policy:{ambiguityM:.1,maxDeviationM:3,headingToleranceDeg:30,maxStationDeltaM:20}});
    function fix(id,n,overrides={},at=now){
     const v={position:location(id,id==='main'?100:150),speed:10,heading:id==='main'?0:90,accuracy:1,...overrides};
@@ -72,6 +72,47 @@ const assert=require('node:assert/strict');
    now=5.4;ok(!fix('merge',6,{position:offsetPosition(location('merge',150),0,6,0)}));idle();
    now=5.5;ok(fix('main',6));ok(fix('merge',7));ok(gps.reset());ok(gps.approve());
    now=6.01;gps.tick();idle();ok(!gps.reset());
+   const limits={accelMps2:3,decelMps2:3};
+   const plan=(initialMps,sectors=[])=>({initialMps,limits,sectors});
+   const install=async(method,profile)=>{
+    now+=1;
+    gps=await window.installGpsReceiver({quality,clock:()=>now,policy:{
+     ambiguityM:.1,maxDeviationM:3,headingToleranceDeg:30,maxStationDeltaM:20},
+     paths:{main:{...paths.main,method,profile:plan(10)},merge:{...paths.merge,method,profile}}});
+    ok(fix('main',1));
+   };
+   el('role').value='merge';el('controlRole').value='merge';
+   el('targetGapM').value='0';el('tolerance').value='0.5';
+   for(const [method,eta,gap,command] of [['A','15.0','+5.00','SPEED UP'],
+     ['B','7.5','-2.50','SLOW DOWN'],['C','10.0','0.00','KEEP']]){
+    await install(method,plan(20));ok(fix('merge',1));ok(gps.approve());
+    ok(el('mergeEta').textContent===eta+' s');
+    ok(Math.abs(parseFloat(el('delta').textContent)-Number(gap))<.001);
+    ok(label().includes(command));
+    const panel=el('mergeComparison');
+    ok(panel.textContent.includes('採用 '+method));
+    ok(panel.textContent.includes('A 15.00 sB 7.50 sC 10.00 s'));
+    if(!panel.open)panel.querySelector('summary').click();ok(panel.open);
+    gps.connected(false);idle();ok(!el('mergeComparison'));
+   }
+   const stop=dwellS=>plan(10,[
+    {id:'cruise',mode:'Constant',startM:0,endM:100,speedMps:10},
+    {id:'brake',mode:'Acceleration',startM:100,endM:125,accelerationMps2:-2},
+    {id:'wait',mode:'Stop',startM:125,endM:125,dwellS},
+    {id:'go',mode:'Acceleration',startM:125,endM:150,accelerationMps2:2},
+    {id:'cap',mode:'Speed Limit',startM:150,endM:190,limitMps:10}]);
+   for(const method of ['B','C']){
+    await install(method,stop(3));ok(fix('merge',1));ok(gps.approve());
+    ok(el('mergeEta').textContent==='23.0 s');ok(el('delta').textContent==='+13.00 s');
+    now+=.1;ok(!fix('merge',2,{speed:0}));idle();
+    await install(method,stop(null));ok(!fix('merge',1));idle();ok(!gps.approve());
+   }
+   await install('C',{...plan(20),limits:{accelMps2:.2,decelMps2:3}});
+   ok(!fix('merge',1));idle();ok(!gps.approve());
+   let rejected=false;
+   try{await install('B',plan(10,[{id:'bad',mode:'Speed Limit',startM:0,endM:90,limitMps:5}]))}
+   catch(e){rejected=e.message.includes('Invalid speed plan')}
+   ok(rejected);idle();
    return checks;
   });
   assert.deepEqual(f.errors,[]);assert.deepEqual(f.blocked,[]);
