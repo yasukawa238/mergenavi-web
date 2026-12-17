@@ -20,12 +20,26 @@ test('PED offline mobile + PC',async()=>{
  await p.clock.install();
  await p.goto('https://ped.invalid/ped/index.html');
  assert.deepEqual(errors,[]);
+ assert.ok(await p.isVisible('#pick'));
+ for(const role of ['car','ped']){
+  await p.click('[data-role="'+role+'"]');
+  assert.ok((await p.innerText('#roleTitle')).includes(role.toUpperCase()));
+  assert.match(await p.innerText('#device'),/未接続/);
+  assert.equal(await p.isVisible('#start'),false);
+  assert.equal(await p.isVisible('#load'),false);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.click('#changeRole');
+ }
+ await p.click('[data-role="monitor"]');
  await p.click('#save');
  await p.fill('#offset','1');
  await p.click('#load');
  assert.equal(await p.inputValue('#offset'),'0');
  await p.check('#safe');await p.click('#start');
  assert.equal(await p.innerText('#state'),'計測中',await p.innerText('#err'));
+ assert.ok(await p.isDisabled('#changeRole'));
+ await p.evaluate(()=>document.querySelector('#changeRole').click());
+ assert.ok(await p.isVisible('#station'));
  await p.clock.runFor(13500);
  assert.equal(await p.innerText('#state'),'計測完了');
  assert.match(await p.innerText('#errorValue'),/許容内/);
@@ -37,6 +51,12 @@ test('PED offline mobile + PC',async()=>{
  await p.click('#stop');
  assert.match(await p.innerText('#state'),/中止/);
  assert.equal(await p.innerText('#diff'),'—');
+ assert.deepEqual(errors,[]);
+ await p.click('#changeRole');
+ await p.click('[data-role="ped"]');
+ assert.equal(await p.isVisible('#json'),false);
+ await p.reload();
+ assert.ok(await p.isVisible('#pick'));
  assert.deepEqual(errors,[]);
  await p.close();
  }
