@@ -1,0 +1,47 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {Session} from './session.mjs';
+import {course,project} from './core.mjs';
+import {offsetPosition} from '../common/wgs84.mjs';
+const point=(r,x,y=0)=>{
+ const {lat,lng}=offsetPosition({lat:0,lng:0},90,x,(r==='ped'?60:0)+y);
+ return {lat,lon:lng};
+};
+const routes=Object.fromEntries(['car','ped'].map(r=>[r,course(point(r,0),point(r,9))]));
+const c={ref:15,walk:1.2,tol:.5,offset:1,age:3,cross:5,accuracy:5};
+const session=()=>new Session({c,routes},0);
+const fix=(r,i,x)=>({...point(r,x),id:r,seq:i,t:i*1000,accuracy:.2});
+test('WGS84 and line',()=>{
+ assert.ok(Math.abs(routes.car.l-9)<1e-6);
+ assert.ok(Math.abs(project(point('car',6),routes.car).d-3)<1e-6);
+ assert.throws(()=>new Session({c,routes:{car:routes.car,ped:routes.car}},0));
+ assert.throws(()=>new Session({c:{...c,offset:.01},routes},0));
+});
+for(const sign of [-1,0,1])test('PED minus CAR '+sign,()=>{
+ const s=session();
+ for(let i=0;i<=6;i++)for(const r of ['car','ped']){
+  const x=i*9/(4.5+(r==='ped'?sign:0));
+  s.receive(r,fix(r,i,x),i*1000,0);
+ }
+ assert.equal(s.phase,'COMPLETE');
+ const result=s.log.SUMMARY[0];
+ assert.ok(Math.abs(result.delta-sign)<1e-6);
+ assert.ok(Math.abs(result.error-sign+1)<1e-6);
+ assert.equal(result.within,sign===1);
+ assert.equal(s.log.EVENT.length,3);
+});
+for(const [key,v] of Object.entries({accuracy:10,id:'other',seq:4,lat:.001,t:9999,lon:.004})){
+ test('abort '+key,()=>{
+ const s=session();s.receive('car',fix('car',0,0),0,0);
+ s.receive('car',{...fix('car',1,1),[key]:v},1000,0);
+ s.receive('car',fix('car',2,2),2000,0);
+ assert.equal(s.phase,'STOP');assert.deepEqual(s.log.SUMMARY[0].valid,false);
+ });
+}
+test('clock and timeout',()=>{
+ for(const clock of [null,501,0]){
+ const s=session();s.receive('ped',fix('ped',0,0),0,clock);
+ if(clock===0)s.tick(3001);
+ assert.equal(s.phase,'STOP');
+ }
+});
