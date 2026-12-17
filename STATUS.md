@@ -4,7 +4,7 @@
 
 ## 現在のGOALと進捗
 
-**最新更新** 合成操作版の速度プロファイル設定画面を統合。末尾参照。
+**最新更新** 合成操作版の片側発車待ちと通知を統合。末尾参照。
 
 [Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
@@ -190,3 +190,7 @@ PF01〜04、06 PASS。PF05自動NOT_RUN、外部監査PASS（出力形式逸脱0
 ## 2026-12-18 JST セクター設定
 正本 5f0bc0c2ff739cba2fc8cf2c3c4ab33f87455e90。merge/index.html、screen.css、workspace.mjs、tests/goal03/sector-form.cjs。車両別の仮登録・検証・適用、地図選択、グラフ目盛、既存方式選択・比較を使用。数値欄km/h、内部m/s、初速36km/h、加減速上限2m/s²は既存の合成条件。
 [初回](https://github.com/yasukawa238/mergenavi-web/actions/runs/50104486871) スマホ詳細の展開漏れ。手順を修正し[再試験](https://github.com/yasukawa238/mergenavi-web/actions/runs/50104837790)は必須53/53 PASS、未実施1・BLOCKED 5。既存画面検証各130、フォーム2/2。模式経路タップ、変更・削除、減速停止再加速、不成立拒否、グラフ変化、車両切替、B選択、比較表示、ロック確認。実タイルでの区間選択、iPhone実機、本番入口への設定引渡しは未検証。main・旧開発は変更なし。
+
+## 2026-12-18 JST 発車通知
+正本 64fce7ce8b1372a8ce72946f12fad5f8397b737d。[隔離試験](https://github.com/yasukawa238/mergenavi-web/actions/runs/50111247877) 必須53/53 PASS、NOT_RUN 1、BLOCKED 5。既存画面各130項目、セクター2件、発車追加6件全合格。
+待機側の発車後の固定加速を速度計画と同じ初区間補間と後続計画に変更。予約時の相手ETA、発車後所要時間、予定時刻を操作画面に表示、予約・取消を記録。通知全OFFで承認不可、期限超過でABORT、切断時の取消を確認。途中停止1秒ありの合成例は所要13.25秒、予定T+2.75秒、実績GAP偏差の絶対値0.21秒未満（試験限定）。200ms合成時計、待機位置は基準点40m手前、予約時点の予測。実車・実端末物理出力・連続再予約・本番は未検証。main・旧開発SHA維持。
