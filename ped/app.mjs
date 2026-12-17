@@ -1,0 +1,93 @@
+import {R,finite,course,separation,project,check,newTrack,add,estimate,difference,validSample} from './core.mjs';
+import {Session} from './session.mjs';
+import {createCourseMap} from './map.mjs';
+const $=id=>document.getElementById(id),roles=['car','ped'],title={car:'CAR / 車両',ped:'PED / 歩行者'},ms=Date.now;
+let mode='demo',phase='SETUP',cfg,tracks={},latest={},run,timer,wake;
+const inputKeys=['walk','tol','ref','offset','accuracy','cross','age',...roles.flatMap(r=>['slat','slon','elat','elon'].map(k=>r+k))];
+for(const r of roles){const el=document.createElement('div');el.className='course';el.innerHTML=`<h3>${title[r]}</h3><div class="grid">${[['slat','開始緯度'],['slon','開始経度'],['elat','到達緯度'],['elon','到達経度']].map(([k,v])=>`<label>${v}<input id="${r+k}" type="number" step="any" placeholder="十進度"></label>`).join('')}</div>`;$('courses').append(el);const card=document.createElement('div');card.className='metric';card.innerHTML=`<small>${title[r]}</small><strong id="${r}dist">—</strong><div id="${r}speed">—</div><small id="${r}quality">未受信</small>`;$('tracks').append(card)}
+const getPoints=()=>Object.fromEntries(roles.flatMap(r=>['s','e'].map(k=>[r+k,{lat:$(r+k+'lat').valueAsNumber,lon:$(r+k+'lon').valueAsNumber}])));
+const courseMap=createCourseMap({getPoints,setPoint:(k,p)=>{if(phase==='RUNNING')return;$(k+'lat').value=p?p.lat.toFixed(8):'';$(k+'lon').value=p?p.lon.toFixed(8):'';$('safe').checked=false;},getMode:()=>mode,getPhase:()=>phase,getLatest:()=>latest,getAccuracy:()=>$('accuracy').valueAsNumber});
+for(const k of inputKeys)$(k).addEventListener('input',()=>{$('safe').checked=false;courseMap.render();});
+const msg=t=>$('msg').textContent=t, err=t=>$('err').textContent=t, signed=x=>(x>0?'+':'')+x.toFixed(1)+' s';
+function configure(){const val=k=>{let e=$(k),v=e.valueAsNumber;if(!finite(v)||!e.validity.valid||(e.min!==''&&v<Number(e.min))||(e.max!==''&&v>Number(e.max)))throw Error('設定値を確認: '+e.parentElement.textContent.trim());return v};const c={walk:val('walk'),tol:val('tol'),ref:val('ref'),offset:val('offset'),accuracy:val('accuracy'),cross:val('cross'),age:val('age')};const routes=Object.fromEntries(roles.map(r=>[r,course({lat:val(r+'slat'),lon:val(r+'slon')},{lat:val(r+'elat'),lon:val(r+'elon')})]));if(separation(routes.car,routes.ped)<10)throw Error('コース中心線の間隔が10 m未満／交差。別コースを設定してください。');return {c,routes};}
+function render(){if(!$('monitor').hidden){courseMap.syncMode();$('modeLabel').textContent=mode==='demo'?'合成データ / DEMO（実測ではありません）':'GPS / 分離コース計測';$('state').textContent={SETUP:'待機',RUNNING:'計測中',COMPLETE:'計測完了',STOP:'中止'}[phase];let t=ms(),est={};for(const r of roles){let tr=tracks[r],p=tr?.last??latest[r];let age=p?Math.max(0,(t-p.t)/1000):null;let quality=p?`GPS ±${p.accuracy.toFixed(1)} m / データ ${age.toFixed(1)} s`:'未受信';if(tr?.issue)quality+=' / '+tr.issue;if(phase==='RUNNING'||phase==='COMPLETE'){est[r]=estimate(tr,t,cfg,r);if(est[r].error&&!tr?.issue)quality+=' / '+est[r].error;}if(est[r]?.t)quality+=(est[r].actual?' / 通過 ':' / 予測 ')+new Date(est[r].t).toISOString().slice(11,23)+' UTC';if(phase==='STOP')quality='計測無効';$(''+r+'quality').textContent=quality;let d=tr?.last?.d;$(''+r+'dist').textContent=phase==='STOP'?'—':tr?.finish?'到達線通過':finite(d)?Math.max(0,d).toFixed(1)+' m':'—';let v=est[r]?.v??tr?.finish?.speed;$(r+'speed').textContent=phase!=='STOP'&&finite(v)?(r==='car'?`${(v*3.6).toFixed(1)} km/h（基準 ${cfg.ref}）`:`${v.toFixed(2)} m/s`):'—';}let dif=(phase==='RUNNING'||phase==='COMPLETE')?difference(est.car,est.ped,cfg.offset):null;$('diff').textContent=dif?signed(dif.delta):'—';$('detail').textContent=dif?(dif.actual?'到達線通過時刻差（GPS補間）':'予測到達時刻差（参考）')+' ｜ '+(dif.delta<0?'歩行者が先':dif.delta>0?'車両が先':'同時'):'到達時間差（歩行者 − 車両）';$('errorValue').textContent=dif?signed(dif.error)+(Math.abs(dif.error)<=cfg.tol+1e-9?' 許容内':dif.error>0?' 歩行者が遅い':' 歩行者が早い'):'—';$('uncertainty').textContent=dif?'約 ±'+dif.u.toFixed(1)+' s':'—';}}
+function refresh(){
+  phase=run?.phase??'SETUP';
+  tracks=run?.tracks??{};
+  latest=Object.fromEntries(roles.map(r=>[r,tracks[r]?.last]));
+  const running=phase==='RUNNING';
+  for(const k of [...inputKeys,'load','safe'])$(k).disabled=running;
+  $('reset').disabled=running;
+  $('start').disabled=!!run;
+  $('stop').disabled=!running;
+  if(!running){
+    clearInterval(timer);
+    wake?.release().catch(()=>{});
+    wake=null;
+    $('safe').checked=false;
+  }
+  render();
+  if(run?.reason)$('state').textContent='中止・無効 ｜ '+run.reason;
+}
+function step(){
+  const now=ms(),elapsed=(now-run.start)/1000;
+  for(const r of roles){
+    const route=run.routes[r],speed=r==='car'?cfg.ref/3.6:cfg.walk;
+    const f=Math.max(0,elapsed-(r==='car'?0:4))*speed/route.l;
+    const p={t:now,id:'demo-'+r,seq:run.tracks[r].seq+1,accuracy:0.2};
+    for(const k of ['lat','lon'])p[k]=route.start[k]+f*(route.end[k]-route.start[k]);
+    run.receive(r,p,now,0);
+  }
+  refresh();
+}
+$('start').onclick=async()=>{
+  if(run)return;
+  try{
+    if(!$('safe').checked)throw Error('分離条件を確認してください');
+    run=new Session(configure(),ms());
+    cfg=run.cfg;
+    err('');
+    timer=setInterval(step,500);
+    step();
+    const current=run;
+    const lock=await navigator.wakeLock?.request('screen').catch(()=>null);
+    if(current===run&&phase==='RUNNING')wake=lock;
+    else lock?.release();
+    if(!lock)msg('画面スリープ抑止は未取得');
+  }catch(e){run?.abort('設定異常');refresh();err(e.message)}
+};
+function stop(reason){run?.abort(reason);refresh()}
+$('stop').onclick=()=>stop('手動中止');
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop('画面非表示')});
+$('reset').onclick=()=>{run=null;err('');refresh()};
+$('fit').onclick=courseMap.fit;
+$('save').onclick=()=>{
+  try{configure();localStorage.setItem('ped.demo.v1',JSON.stringify(inputKeys.map(k=>$(k).value)));msg('この端末に条件保存済み')}
+  catch(e){err(e.message)}
+};
+$('load').onclick=()=>{
+  try{
+    const a=JSON.parse(localStorage.getItem('ped.demo.v1'));
+    if(!Array.isArray(a)||a.length!==inputKeys.length)throw Error('保存条件なし');
+    inputKeys.forEach((k,i)=>$(k).value=a[i]);
+    $('safe').checked=false;
+    configure();courseMap.fit();msg('条件読込済み');
+  }catch(e){err(e.message)}
+};
+$('share').onclick=async()=>{
+  const on=document.body.classList.toggle('share');
+  $('share').textContent=on?'設定画面へ':'Teams共有表示';
+  try{if(on)await document.documentElement.requestFullscreen?.();else if(document.fullscreenElement)await document.exitFullscreen()}catch{}
+};
+for(const format of ['csv','json'])$(format).onclick=()=>{
+  if(!run||phase==='RUNNING')return err('計測終了後に保存できます');
+  const data={mode:'DEMO',cfg,routes:run.routes,...run.log};
+  const rows=Object.entries(run.log).flatMap(([type,a])=>a.map(v=>[type,JSON.stringify(v)]));
+  const body=format==='json'?JSON.stringify(data):'\ufefftype,payload_json\r\n'+rows.map(([k,v])=>k+',"'+v.replaceAll('"','""')+'"').join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([body]));a.download='PED-demo-'+run.start+'.'+format;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+const deg=m=>m/R*180/Math.PI;
+for(const [k,v] of Object.entries({carslat:0,carslon:0,carelat:0,carelon:deg(50),pedslat:deg(60),pedslon:0,pedelat:deg(60),pedelon:deg(9.6)}))$(k).value=v;
+refresh();courseMap.fit();
