@@ -45,3 +45,25 @@ test('clock and timeout',()=>{
  assert.equal(s.phase,'STOP');
  }
 });
+import {peer} from './room.mjs';
+test('three private topics, shared settings, two sources, isolated rooms and disconnect',async()=>{
+ const listeners=[],seen=[],faults=[];
+ const client={
+  channel(name,opts){
+   assert.equal(opts.config.private,true);
+   const ch={name,on(type,filter,f){this.receive=f;return this},subscribe(f){this.state=f;f('SUBSCRIBED')},
+    async send(packet){for(const dst of listeners)if(dst.name===name&&dst!==this)dst.receive(structuredClone(packet));return 'ok'}};
+   listeners.push(ch);return ch;
+  },
+  removeChannel(ch){listeners.splice(listeners.indexOf(ch),1)}
+ };
+ const connect=(role,id='synthetic001')=>peer(client,id,role,(source,data)=>seen.push([role,source,data]),reason=>faults.push(reason));
+ const m=connect('monitor'),a=connect('car'),b=connect('ped'),outside=connect('monitor','synthetic002');
+ await m.send(c);await a.send(fix('car',0,0));await b.send(fix('ped',0,0));
+ assert.equal(seen.length,4);
+ assert.deepEqual(seen[0],['car','monitor',c]);
+ assert.deepEqual(seen[1],['ped','monitor',c]);
+ assert.deepEqual(seen.filter(x=>x[0]==='monitor').map(x=>x[1]),['car','ped']);
+ listeners[0].state('CLOSED');assert.equal(m.ready(),false);assert.equal(faults.length,1);
+ await Promise.all([m,a,b,outside].map(x=>x.close()));assert.equal(listeners.length,0);
+});
