@@ -361,6 +361,13 @@ function render() {
       (en()?'Cue at T+':'通知予定 T+')+seconds(launchForecast.delayS)].join(' · ');
   el('notice').textContent = state === 'ABORT' ? '' : (state === 'RUNNING' && plannedDeparture !== null && released === null && outputOptions().screen
     ? (en() ? 'Simulated departure in ' : '模擬発車まで ') + seconds(Math.max(0, plannedDeparture - clock)) : departureMessage);
+  const demo = el('demo-clock');
+  demo.hidden = !(session.settings.waiting && outputOptions().screen && (actor()===controller || terminal?.vehicle===session.settings.waiting) &&
+    (state==='ARMED' || (state==='RUNNING' && plannedDeparture!==null)));
+  if(!demo.hidden){
+    demo.firstElementChild.textContent = '合成試験 ｜ '+(session.settings.waiting==='merge'?'合流車':'本線車')+(released===null?' ・ 模擬発車まで':'');
+    el('demo-time').textContent=state==='ARMED'?'開始待ち':released!==null?'通知済み':Math.ceil(Math.max(0,plannedDeparture-clock)*10)/10+' 秒';
+  }
   const countdown = state === 'RUNNING' && plannedDeparture !== null && released === null &&
     terminal?.vehicle === session.settings.waiting && outputOptions().screen ? Math.max(0, plannedDeparture - clock) : null;
   renderDriver({ state, terminal, instruction: el('instruction').textContent, reason: session.events.at(-1)?.reason ?? '',
