@@ -1,3 +1,10 @@
+# PED 優先開発 2026-12-18 JST
+[専用ブランチの調査・工程別進捗・復帰点](https://github.com/yasukawa238/mergenavi-web/blob/939ca120a5410633c8e44b999a722d5b2681f5f5/ped/README.md)。承認履歴68bc84c。PED-00調査完了、PED-01〜08は分離コースの合成版を先行。従来合流作業は一時保留。
+[テスト対象 ef03365669b675f97907c8fda3a292ab94e929eb](https://github.com/yasukawa238/mergenavi-web/actions/runs/50171866495) 既存必須53/53、NOT_RUN 1、BLOCKED 5、受信表示各130、セクター2/2、発車9/9、PED 13/13。証跡追加939ca12。RTM判定変更なし。
+次はPED-03の役割別認可・実通信の分離検証。現時点で3役はモック、画面は合成データ。実GPS・実地図・QR・iPhone実機・運用閾値・リリース未完。既存本番・DB・main・合流正本・元PC成果の変更なし。以下は旧計画の記録。
+
+---
+
 # GOAL 03.1-R 開発状況
 
 更新日　2026-12-16 JST
