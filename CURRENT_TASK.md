@@ -1,7 +1,7 @@
 # GOAL 03.1-R クラウド正本
 2026-12-16 JST 利用者①承認済み。develop/cloud-integration を正本に切替。基点 0a7697807795c4042b2e9848ae9fbafc0035ab77 をクリーン取得し[必須53/53合格](https://github.com/yasukawa238/mergenavi-web/actions/runs/49746966343)。元PC回収前の本体先行を承認済み。作業ブランチで検証後に合格SHAのみ反映。元PC回収時は三者比較。過去の保留条件はこの範囲で更新。
 
-最新合格SHA 30fec591df2681e93578d9460ed01cf6bdd14fdc。[合成A/B/C結合](https://github.com/yasukawa238/mergenavi-web/actions/runs/50027062387)。車両別の設定は試験入力。次候補は設定画面接続、発車待ち・停止解除の結合。公開・実車は対象外。
+最新合格SHA 5f0bc0c2ff739cba2fc8cf2c3c4ab33f87455e90。[合成操作版セクター編集試験](https://github.com/yasukawa238/mergenavi-web/actions/runs/50104837790)。スマホは詳細→セクター編集。実機確認・従来入口への設定引渡しは未実施。歩行者は保留。
 
 ## 過去の記録と手順
 # GOAL 03.1-R ｜ Cloud First 開発
