@@ -22,6 +22,12 @@ test('PED offline mobile + PC',async()=>{
  await p.goto('https://ped.invalid/ped/index.html');
  assert.deepEqual(errors,[]);
  assert.ok(await p.isVisible('#pick'));
+ await p.evaluate(()=>{
+  Object.defineProperty(navigator,'geolocation',{value:{
+   watchPosition(good,bad){window.ok=good;window.bad=bad;return 0},
+   clearWatch(id){window.stopped=id}
+  }});
+ });
  for(const role of ['car','ped']){
   await p.click('[data-role="'+role+'"]');
   assert.ok((await p.innerText('#roleTitle')).includes(role.toUpperCase()));
@@ -29,6 +35,24 @@ test('PED offline mobile + PC',async()=>{
   assert.equal(await p.isVisible('#start'),false);
   assert.equal(await p.isVisible('#load'),false);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.ok(await p.isDisabled('#gpsStart'));
+  await p.check('#gpsConsent');await p.click('#gpsStart');
+  await p.evaluate(()=>ok({timestamp:Date.now(),coords:{latitude:0,longitude:0,accuracy:3,speed:2}}));
+  assert.equal(await p.innerText('#gpsSpeed'),role==='car'?'7.2 km/h':'2.00 m/s');
+  assert.ok(await p.isDisabled('#changeRole'));
+  assert.ok(await p.isDisabled('#simSend'));
+  await p.click('#gpsStop');
+  assert.equal(await p.evaluate(()=>window.stopped),0);
+  await p.evaluate(()=>ok({timestamp:Date.now(),coords:{latitude:1,longitude:1,accuracy:1}}));
+  assert.equal(await p.innerText('#gpsPos'),'—');
+  await p.check('#gpsConsent');await p.click('#gpsStart');
+  await p.evaluate(()=>bad({code:1}));
+  assert.match(await p.innerText('#gpsState'),/許可/);
+  await p.check('#gpsConsent');await p.click('#gpsStart');
+  await p.evaluate(()=>ok({timestamp:Date.now(),coords:{latitude:0,longitude:0,accuracy:3,speed:null}}));
+  assert.equal(await p.innerText('#gpsSpeed'),'取得不可');
+  await p.clock.runFor(5100);
+  assert.match(await p.innerText('#gpsState'),/更新停止/);
   await p.click('#changeRole');
  }
  await p.click('[data-role="monitor"]');
