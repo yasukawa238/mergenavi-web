@@ -1,3 +1,12 @@
+import {monitor} from './monitor.mjs';
+let fixture=null,link=null,closing=false;
+// Only the isolated harness supplies an authenticated synthetic client.
+// No credentials, endpoint, query string or storage-based activation.
+export function attachSyntheticMonitor(client){
+  if(run||fixture||closing||!client?.channel)throw Error('接続状態を確認');
+  fixture=client;
+  refresh();
+}
 import {archive} from './archive.mjs';
 import {R,finite,course,separation,project,check,newTrack,add,estimate,difference,validSample} from './core.mjs';
 import {Session} from './session.mjs';
@@ -19,10 +28,19 @@ function refresh(){
   const running=phase==='RUNNING';
   for(const k of [...inputKeys,'load','safe'])$(k).disabled=running;
   $('reset').disabled=running;
-  $('start').disabled=!!run;
+  $('start').disabled=!!run||closing;
+  $('sessionInfo').textContent=(fixture?'隔離通信・合成 MONITOR':'端末内・合成')+
+    (run?' ｜ Run '+run.runId.slice(0,8)+' ｜ 対象外 '+run.ignored+' 件':'');
   $('stop').disabled=!running;
   if(!running){
     clearInterval(timer);
+    if(link){
+      const old=link;
+      link=null;
+      closing=true;
+      $('start').disabled=true;
+      old.close().then(()=>{closing=false;refresh()},()=>err('切断処理失敗。再読込してください'));
+    }
     wake?.release().catch(()=>{});
     wake=null;
     $('safe').checked=false;
@@ -43,19 +61,31 @@ function step(){
 }
 $('start').onclick=async()=>{
   if(run)return;
+  let started;
   try{
     if(!$('safe').checked)throw Error('分離条件を確認してください');
-    run=new Session(configure(),ms());
+    started=run=new Session(configure(),ms());
+    run.runId=crypto.randomUUID();
+    run.ignored=0;
     cfg=run.cfg;
     err('');
-    timer=setInterval(step,500);
-    step();
     const current=run;
+    if(fixture){
+      link=monitor(fixture,'synthetic001',current,()=>{if(run===current)refresh()});
+      const active=link;
+      refresh();
+      timer=setInterval(()=>active.tick(),250);
+      await active.open();
+      if(run!==current||phase!=='RUNNING')return;
+    }else{
+      timer=setInterval(()=>{if(run===current&&phase==='RUNNING')step()},500);
+      step();
+    }
     const lock=await navigator.wakeLock?.request('screen').catch(()=>null);
     if(current===run&&phase==='RUNNING')wake=lock;
     else lock?.release();
     if(!lock)msg('画面スリープ抑止は未取得');
-  }catch(e){run?.abort('設定異常');refresh();err(e.message)}
+  }catch(e){if(started&&run!==started)return;run?.abort('設定異常');refresh();err(e.message)}
 };
 function stop(reason){run?.abort(reason);refresh()}
 $('stop').onclick=()=>stop('手動中止');
@@ -82,9 +112,9 @@ $('share').onclick=async()=>{
 };
 for(const format of ['csv','json','zip'])$(format).onclick=()=>{
   if(!run||phase==='RUNNING')return err('計測終了後に保存できます');
-  const data={mode:'DEMO',cfg,routes:run.routes,...run.log};
+  const data={runId:run.runId,ignored:run.ignored,mode:'DEMO',cfg,routes:run.routes,...run.log};
   const rows=Object.entries(run.log).flatMap(([type,a])=>a.map(v=>[type,JSON.stringify(v)]));
-  const body=format==='zip'?archive(data):format==='json'?JSON.stringify(data):'\ufefftype,payload_json\r\n'+rows.map(([k,v])=>k+',"'+v.replaceAll('"','""')+'"').join('\r\n');
+  const body=format==='zip'?archive(data):format==='json'?JSON.stringify(data):'\ufeffrun_id,type,payload_json\r\n'+rows.map(([k,v])=>run.runId+','+k+',"'+v.replaceAll('"','""')+'"').join('\r\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([body]));a.download='PED-demo-'+run.start+'.'+format;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
