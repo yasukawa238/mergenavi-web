@@ -3,6 +3,7 @@ import { legacyEta, calculateEta, calculateGap } from "./common/eta.mjs";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabase-config.js";
 const APP_VERSION="0.6.4";
 let receiverGate=null;
+const expandedComparisons=new Set();
 const isolatedReceiver=location.origin==="https://app.fixture.invalid" && window.__receiverTest===true;
 const supabase=isolatedReceiver ? null : createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
@@ -1531,6 +1532,26 @@ function refreshDashboard(){
   const m=allowed?telemetry.main:null,g=allowed?telemetry.merge:null;
   renderVehicle("main",m);
   renderVehicle("merge",g);
+  if(isolatedReceiver){
+    for(const [id,data] of [["main",m],["merge",g]]){
+      const e=data?.estimate;
+      const host=$(id+"Detail");
+      if(!e || e.B.status==="disabled")continue;
+      const panel=document.createElement("details");
+      panel.id=id+"Comparison";
+      panel.open=expandedComparisons.has(id);
+      const title=document.createElement("summary");
+      title.textContent="ETA比較 · 採用 "+e.selectedMethod;
+      title.onclick=()=>panel.open?expandedComparisons.delete(id):expandedComparisons.add(id);
+      panel.append(title);
+      for(const method of ["A","B","C"]){
+        const row=document.createElement("div");
+        row.textContent=method+" "+(e[method].status==="valid"?e[method].seconds.toFixed(2)+" s":"算出不可");
+        panel.append(row);
+      }
+      host.append(panel);
+    }
+  }
   updateVehicleMapMarker("main",m);
   updateVehicleMapMarker("merge",g);
 
@@ -1657,6 +1678,10 @@ setInterval(()=>{$("cloudAge").textContent=lastCloudRx?`${((Date.now()-lastCloud
 
 if(isolatedReceiver){
   window.installGpsReceiver=async({quality,clock,paths,policy})=>{
+    receiverGate=null;
+    telemetry.main=telemetry.merge=null;
+    refreshDashboard();
+    const {buildProfile}=await import("./common/profile.mjs");
     const {buildRoute,project,remainingDistance}=await import("./common/route.mjs");
     const {wgs84Enu,horizontalDistance}=await import("./common/wgs84.mjs");
     const {createQualityMonitor}=await import("./common/quality.mjs");
@@ -1665,7 +1690,12 @@ if(isolatedReceiver){
       const route=buildRoute(paths[id].points,wgs84Enu);
       const stationM=paths[id].targetM??route.lengthM;
       if(!Number.isFinite(stationM)||stationM<=0||stationM>route.lengthM)throw Error("Invalid target");
-      plans.set(id,{route,stationM});
+      const settings=paths[id].profile;
+      const method=paths[id].method??"A";
+      if(!["A","B","C"].includes(method)||(!settings&&method!=="A"))throw Error("Missing speed plan");
+      const profile=settings?buildProfile({...settings,lengthM:route.lengthM}):null;
+      if(profile && profile.status!=="valid")throw Error("Invalid speed plan: "+id);
+      plans.set(id,{route,stationM,profile,method});
     }
     const monitor=createQualityMonitor({...quality,distanceM:horizontalDistance});
     const derive=(id,signals)=>{
@@ -1676,10 +1706,12 @@ if(isolatedReceiver){
       const distance=remainingDistance(target.route,projection,target);
       if(!distance || distance.signedM<=0)return null;
       const estimate=calculateEta({stationM:projection.stationM,targetM:target.stationM,
-        speedMps:signals.speed.value,state:"running",sectorEnabled:false,qualityValid:true,method:"A"});
-      if(estimate.selected.status!=="valid")return null;
+        speedMps:signals.speed.value,state:"running",sectorEnabled:!!target.profile,
+        profile:target.profile,qualityValid:true,method:target.method,
+        cTransition:"constant-acceleration-candidate"});
+      if(signals.speed.value<=0 || estimate.selected.status!=="valid")return null;
       prior.set(id,projection.stationM);
-      return {projection,remaining:distance.remainingM,eta:estimate.selected.seconds};
+      return {projection,remaining:distance.remainingM,eta:estimate.selected.seconds,estimate};
     };
     return window.installSyntheticReceiver(monitor,clock,quality.runId,derive);
   };
@@ -1695,10 +1727,11 @@ if(isolatedReceiver){
       refreshDashboard();
       return false;
     };
-    receiverGate={allowed};
+    const gate={allowed};
+    receiverGate=gate;
     return {
       receive(frame){
-        if(!online || frame?.runId!==runId)return false;
+        if(receiverGate!==gate || !online || frame?.runId!==runId)return false;
         const id=frame.participantId, n=frame.sequence;
         if(!["main","merge"].includes(id))return false;
         if(monitor.state==="armed"&&!allowed())stop("expired");
@@ -1714,9 +1747,9 @@ if(isolatedReceiver){
         routes.set(id,fix.projection);
         return receiveTelemetry({role:id,data:{...signals.position.value,
           speed:signals.speed.value,accuracy:signals.accuracy.value,
-          heading:signals.heading.value,eta:fix.eta,remaining:fix.remaining}});
+          heading:signals.heading.value,eta:fix.eta,remaining:fix.remaining,estimate:fix.estimate}});
       },
-      connected(value){online=value===true;if(!online)stop("disconnect")},
+      connected(value){if(receiverGate!==gate)return;online=value===true;if(!online)stop("disconnect")},
       reset(){return monitor.reset(input())},
       approve(){const ok=monitor.approve(input(),true);refreshDashboard();return ok},
       tick:refreshDashboard,
