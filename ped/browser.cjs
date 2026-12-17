@@ -86,7 +86,31 @@ test('PED offline mobile + PC',async()=>{
  assert.ok(await p.isDisabled('#changeRole'));
  await p.evaluate(()=>document.querySelector('#changeRole').click());
  assert.ok(await p.isVisible('#station'));
- await p.clock.runFor(13500);
+ await p.clock.runFor(8000);
+ assert.match(await p.innerText('#detail'),/予測/);
+ assert.ok(await p.isVisible('#needle'));
+ for(const r of ['car','ped']){
+  assert.match(await p.innerText('#'+r+'progress'),/ %/);
+  assert.match(await p.innerText('#'+r+'quality'),/GPS.*更新/);
+  assert.match(await p.innerText('#'+r+'eta'),/到達予測/);
+ }
+ await p.evaluate(()=>{document.documentElement.requestFullscreen=async()=>{throw Error('unsupported')}});
+ await p.click('#share');
+ assert.equal(await p.isVisible('#config'),false);
+ if(width===1280){
+  for(const [w,h] of [[1280,720],[1920,1080],[1024,768]]){
+   await p.setViewportSize({width:w,height:h});
+   assert.ok(await p.evaluate(()=>{
+    const rect=id=>document.getElementById(id).getBoundingClientRect();
+    return rect('boardHead').top>=0&&rect('tracks').bottom<=rect('boardFoot').top&&
+     rect('stop').bottom<=innerHeight&&document.documentElement.scrollWidth<=innerWidth;
+   }), 'share '+w);
+  }
+  await p.setViewportSize({width,height:844});
+ }
+ await p.clock.runFor(5500);
+ assert.match(await p.innerText('#detail'),/実績/);
+ await p.click('#share');
  assert.equal(await p.innerText('#state'),'計測完了');
  assert.match(await p.innerText('#errorValue'),/許容内/);
  const dl=p.waitForEvent('download');await p.click('#zip');
@@ -94,7 +118,12 @@ test('PED offline mobile + PC',async()=>{
  const buf=fs.readFileSync(await file.path());
  for(const name of ['demo.xlsx','demo.kml','demo.gpx','demo.json','summary.html','RAW.csv','CALC.csv','EVENT.csv','SUMMARY.csv'])assert.ok(buf.includes(name));
  await p.click('#reset');await p.check('#safe');await p.click('#start');
+ await p.click('#share');
  await p.click('#stop');
+ assert.equal(await p.isVisible('#needle'),false);
+ assert.equal(await p.innerText('#cardist'),'—');
+ assert.equal(await p.innerText('#pedspeed'),'—');
+ await p.click('#share');
  assert.match(await p.innerText('#state'),/中止/);
  assert.equal(await p.innerText('#diff'),'—');
  assert.deepEqual(errors,[]);
