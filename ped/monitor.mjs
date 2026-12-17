@@ -2,10 +2,11 @@ import {peer} from './room.mjs';
 
 // Keep the authenticated subscription while switching runs in the same room.
 // Detach the old measurement synchronously. No data is queued between runs.
-export function monitorRoom(client,room){
+export function monitorRoom(client,room,accept){
   let active=null,closed=false;
   const channel=peer(client,room,'monitor',
-    (role,data)=>active?.receive(role,data),
+    (role,data)=>data?.kind==='join'&&accept
+      ?accept(role,data,reply=>channel.send(reply)):active?.receive(role,data),
     reason=>{closed=true;active?.fault(reason)});
   return {
     bind(receive,fault){
