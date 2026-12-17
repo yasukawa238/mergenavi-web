@@ -1,3 +1,8 @@
+# PED-00〜08 優先作業 2026-12-18 JST
+分離コースの車両・歩行者の仮想到達線計測を優先。専用 feature/ped-separated-20261218。合流正本 develop/cloud-integration c800e830fca38c8e72bf4f6e735c4e7a78895cb1 から分岐し、完了後に従来計画へ復帰。以下は合流側の復帰資料。歩行開始指示・カウントダウンは対象外。Firebase凍結。既存Supabase利用は認証と隔離を検証してから。本番接続、実車利用、課金、公開変更は禁止。
+
+---
+
 # GOAL 03.1-R クラウド正本
 2026-12-16 JST 利用者①承認済み。develop/cloud-integration を正本に切替。基点 0a7697807795c4042b2e9848ae9fbafc0035ab77 をクリーン取得し[必須53/53合格](https://github.com/yasukawa238/mergenavi-web/actions/runs/49746966343)。元PC回収前の本体先行を承認済み。作業ブランチで検証後に合格SHAのみ反映。元PC回収時は三者比較。過去の保留条件はこの範囲で更新。
 
