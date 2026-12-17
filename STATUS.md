@@ -1,3 +1,6 @@
+## 2026-12-18 JST QR参加
+[実装・試験](https://github.com/yasukawa238/mergenavi-web/blob/c0e62bf19f433eb269793918ba5d440cde37fa83/ped/QR.md) 880aa25。通常版は同一ブラウザ合成用。隔離Supabaseで2役参加確認。既存53/53、PED14/14。PF05外部点検済み、監査待ちでActions全体failure。実機・実GPS・本番未対応。
+
 ## 2026-12-18 JST 端末選択
 [検証記録](https://github.com/yasukawa238/mergenavi-web/blob/e97b738ecd979c818272108129b5b991a1a4443a/ped/roles.md)。e5dd10dで3役選択と連続計測の受信切替を確認。必須53/53、PED14/14。一時Supabase実行26はPF05外部点検済み、Actions監査待ちfailure。CAR・PEDは未接続の準備画面。QRと実GPSは未実装。
 
