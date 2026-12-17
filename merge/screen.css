@@ -169,3 +169,15 @@ nav a { color: #9de4dc; }
 
 #gsi-map { height: clamp(16rem, 50svh, 30rem); background: #e9eef1; margin-block: .5rem; }
 #gsi-map.leaflet-container { color: #192a36; }
+
+#speed-editor {display:grid;gap:.8rem;margin:1rem 0;min-width:0}
+#speed-editor [hidden]{display:none}
+#speed-editor label{display:grid;gap:.25rem;min-width:0}
+#speed-editor select,#speed-editor input{box-sizing:border-box;width:100%;min-height:44px;font-size:16px}
+#speed-editor .fields,.sp-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+#speed-editor button{min-height:46px;padding:.35rem;font-weight:600}
+#speed-editor button:not(#sp-apply):not(#sp-stage){background:transparent;color:inherit}
+#sp-rows{padding-left:1.5rem;margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#sp-note{border-left:3px solid #49bbae;padding-left:.6rem;overflow-wrap:anywhere}
+#sp-note[data-error="true"]{border-color:#e89052}
+#speed-editor p{font-size:.9rem;margin:0}
