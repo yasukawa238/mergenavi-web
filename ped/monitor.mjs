@@ -59,6 +59,7 @@ export function monitor(client,room,session,changed,now=Date.now,shared=null){
     },
     close(){
       live=false;
+      if(shared&&announced&&link.ready())link.send({kind:"end",runId:id});
       return link.close();
     }
   };
