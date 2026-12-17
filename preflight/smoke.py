@@ -25,7 +25,7 @@ def main():
         assert req("/auth/v1/health",key)
     elif sys.argv[1]=="signup":
         users={}
-        for name in ("a","b"):
+        for name in ("a","b","c"):
             payload=req("/auth/v1/signup",key,data={"email":f"{secrets.token_hex(8)}@example.invalid","password":secrets.token_urlsafe(24)})
             users[name]={"id":payload["user"]["id"],"token":payload["access_token"]}
             assert users[name]["token"]
