@@ -67,3 +67,30 @@ test('three private topics, shared settings, two sources, isolated rooms and dis
  listeners[0].state('CLOSED');assert.equal(m.ready(),false);assert.equal(faults.length,1);
  await Promise.all([m,a,b,outside].map(x=>x.close()));assert.equal(listeners.length,0);
 });
+import {monitor} from './monitor.mjs';
+test('run boundary, delayed callbacks, invalid id and timeout',async()=>{
+ const channels=[];
+ const client={channel(name){
+  const ch={name,on(t,f,handler){this.packet=handler;return this},subscribe(fn){this.status=fn;fn('SUBSCRIBED')},async send(packet){this.config=packet.payload.data;return 'ok'}};
+  channels.push(ch);return ch;
+ },async removeChannel(){}};
+ let now=0,changes=0;
+ const open=async id=>{
+  const s=session();s.runId=id;s.ignored=0;
+  const m=monitor(client,'synthetic001',s,()=>changes++,()=>now);
+  await m.open();assert.equal(channels.at(-3).config.runId,id);
+  return {s,m,car:channels.at(-2)};
+ };
+ const send=(ch,runId)=>ch.packet({payload:{room:'synthetic001',source:'car',data:{kind:'fix',runId,clockMs:0,sample:fix('car',0,0)}}});
+ const old=await open('old');
+ old.s.abort('manual');await old.m.close();
+ const fresh=await open('new');
+ old.car.status('CLOSED');send(old.car,'new');old.m.tick();
+ assert.equal(changes,0);
+ for(const id of ['old',undefined,null])send(fresh.car,id);
+ assert.equal(fresh.s.ignored,3);assert.equal(fresh.s.log.RAW.length,0);
+ send(fresh.car,'new');assert.equal(fresh.s.log.RAW.length,1);
+ now=3001;fresh.m.tick();assert.equal(fresh.s.phase,'STOP');
+ assert.equal(fresh.s.log.SUMMARY[0].valid,false);
+ await fresh.m.close();
+});
