@@ -1,7 +1,7 @@
 import revision from './version.mjs';
 import { wgs84Enu, horizontalDistance, offsetPosition, alongRoute } from '../common/wgs84.mjs';
 import { buildRoute, project } from '../common/route.mjs';
-import { profileEta } from '../common/profile.mjs';
+import { profileEta, profileAtTime, intervalKinematics, buildProfile } from '../common/profile.mjs';
 import { createCommonRuntime } from '../common/runtime.mjs';
 import { correctedFix, departureAt, gapGaugeLimitS, mergeGap, vehicles } from './settings.mjs';
 import { createPassageTracker } from './passage.mjs';
@@ -51,6 +51,22 @@ let trackers = new Map();
 let readings = new Map();
 let departureMessage = '';
 let plannedDeparture = null;
+let launchPlan = null;
+let launchForecast = null;
+const hasCue = () => Object.values(outputOptions()).some(Boolean);
+const cueReady = () => channelOutputs.ready() && (!session.settings.waiting || hasCue());
+
+// Re-anchor only the first remaining interval to a stationary synthetic vehicle.
+// Later speed limits, braking intervals and dwell times come from the same plan as ETA.
+function motionPlan(plan, startM) {
+  const segments = plan.segments.filter(s => s.endM > startM);
+  const first = segments[0];
+  if (!first || first.mode === 'Stop') return null;
+  const ramp = intervalKinematics(first.endM - startM, 0, first.exitMps);
+  if (!ramp || ramp.accelerationMps2 > first.maxAccel || first.exitMps > first.cap) return null;
+  segments[0] = { ...first, ...ramp, startM, entryMps: 0 };
+  return { status: 'valid', lengthM: plan.lengthM, segments };
+}
 const connected = () => el('link').checked;
 const visible = () => document.visibilityState === 'visible';
 
@@ -137,12 +153,10 @@ function pose(id) {
   if (id !== session.settings.waiting) return { stationM: elapsedS * syntheticSpeed, speed: syntheticSpeed };
   const startM = targets.get(id).stationM - 40;
   const motionS = released === null ? 0 : Math.max(0, clock - released);
-  const rampS = 8;
-  const acceleratingS = Math.min(rampS, motionS);
-  return {
-    stationM: startM + 0.625 * acceleratingS ** 2 + Math.max(0, motionS - rampS) * syntheticSpeed,
-    speed: 1.25 * acceleratingS,
-  };
+  if (released === null || !launchPlan) return { stationM: startM, speed: 0 };
+  const sample = profileAtTime(launchPlan, motionS);
+  return sample ? { stationM: sample.stationM, speed: sample.speedMps }
+    : { stationM: launchPlan.lengthM, speed: 0 };
 }
 
 function ingest() {
@@ -182,15 +196,28 @@ function prepareDeparture() {
   if (!waiting) return;
   const peer = vehicles.find(id => id !== waiting);
   const peerEtaS = etaSeconds(evaluate(peer));
-  const travel = profileEta(plans.get(waiting), pose(waiting).stationM,
-    targets.get(waiting).stationM, { measuredMps: 0, transition });
-  plannedDeparture = departureAt({ peerArrivalS: peerEtaS === null ? null : clock + peerEtaS,
+  const targetM = targets.get(waiting).stationM;
+  const startM = pose(waiting).stationM;
+  const plan = sectorEnabled ? plans.get(waiting) : buildProfile({
+    initialMps: syntheticSpeed, lengthM: routes.get(waiting).lengthM,
+    limits: { accelMps2: 2, decelMps2: 2 },
+    sectors: [{id:'baseline',mode:'Constant',startM:0,endM:targetM}]
+  });
+  const travel = profileEta(plan, startM, targetM, { measuredMps: 0, transition });
+  launchPlan = motionPlan(plan, startM);
+  const due = departureAt({ peerArrivalS: peerEtaS === null ? null : clock + peerEtaS,
     waitingTravelS: travel.seconds, goalGapS: session.settings.goalGapS,
     waitingIsAdjusted: waiting === session.settings.adjusted });
-  if (plannedDeparture === null || !session.reserve({ id: 'departure', dueAtS: plannedDeparture }, clock, connected(), visible())) {
-    plannedDeparture = null;
-    departureMessage = '合成発車時刻を確定できません。';
+  if (!launchPlan || !cueReady() || readings.get(waiting)?.speed !== 0 ||
+      due === null || due < clock - 1e-6 ||
+      !session.reserve({ id: 'departure', dueAtS: Math.max(clock,due) }, clock, connected(), visible())) {
+    session.externalFault(clock,'notification');
+    el('error').textContent = en() ? 'No valid departure window. Check plan and GAP.' : '発車予約不可。速度計画・目標GAP・通知設定を確認してください。';
+    return;
   }
+  plannedDeparture = Math.max(clock,due);
+  launchForecast = { waiting, peerEtaS, travelS: travel.seconds, delayS: plannedDeparture-clock };
+  records.append(runId,'EVENT',{kind:'departure-reserved',atS:clock,dueAtS:plannedDeparture,...launchForecast});
 }
 
 function collectPassages() {
@@ -279,13 +306,18 @@ el('driver-details').onclick = () => {
 function render() {
   if (['ARMED', 'RUNNING'].includes(session.state)) session.tick(clock, connected(), visible());
   const state = session.state;
+  if(state==='ABORT' && plannedDeparture!==null){
+    if(released===null)records.append(runId,'EVENT',{kind:'departure-cancelled',atS:clock,dueAtS:plannedDeparture});
+    plannedDeparture=null;
+    channelOutputs.cancel();
+  }
   const terminal = session.settings.terminals.find(t => t.id === actor());
   el('state').value = state;
   el('state').dataset.state = state;
   el('settings').disabled = state !== 'SETUP';
   el('route-settings').disabled = state !== 'SETUP';
   el('prepare').disabled = state !== 'SETUP' || actor() !== controller;
-  el('arm').disabled = state !== 'READY' || !channelOutputs.ready() || !connected() || !noFault() || actor() !== controller;
+  el('arm').disabled = state !== 'READY' || !cueReady() || !connected() || !noFault() || actor() !== controller;
   el('start').disabled = state !== 'ARMED' || actor() !== controller;
   el('abort').disabled = !['ARMED', 'RUNNING'].includes(state);
   el('driver-abort').disabled = el('abort').disabled;
@@ -318,6 +350,15 @@ function render() {
   el('vehicle-states').textContent = vehicles.map(id => id + ': ' + (endPassages[id] ? 'PASSED' :
     state !== 'RUNNING' ? '—' : id === session.settings.waiting && released === null ? 'WAITING' :
       readings.get(id)?.speed === 0 ? 'STOPPED' : 'MOVING')).join(' · ');
+  const info=el('departure-plan');
+  info.hidden=!(state==='READY' && session.settings.waiting && !hasCue()) &&
+    !(state==='RUNNING' && launchForecast && actor()===controller);
+  info.textContent=info.hidden ? '' : state==='READY' ?
+    (en()?'Select at least one cue channel.':'発車待ちは通知を1つ以上選択してください。') :
+    [launchForecast.waiting==='main'?(en()?'Main':'本線車'):(en()?'Merge':'合流車'),
+      (en()?'Peer ETA ':'相手ETA ')+seconds(launchForecast.peerEtaS),
+      (en()?'Travel ':'発車後所要 ')+seconds(launchForecast.travelS),
+      (en()?'Cue at T+':'通知予定 T+')+seconds(launchForecast.delayS)].join(' · ');
   el('notice').textContent = state === 'ABORT' ? '' : (state === 'RUNNING' && plannedDeparture !== null && released === null && outputOptions().screen
     ? (en() ? 'Simulated departure in ' : '模擬発車まで ') + seconds(Math.max(0, plannedDeparture - clock)) : departureMessage);
   const countdown = state === 'RUNNING' && plannedDeparture !== null && released === null &&
@@ -365,6 +406,7 @@ el('prepare').onclick = () => {
     sessionId = chosenSession;
     sectorEnabled = el('sectors-enabled').checked;
     runId = runPrefix + '-' + ++runNumber;
+    launchPlan = launchForecast = null;
     started = released = plannedDeparture = recordedStart = null;
     endPassages = {};
     departureMessage = '';
@@ -380,7 +422,7 @@ el('prepare').onclick = () => {
   render();
 };
 el('arm').onclick = () => {
-  if (noFault() && channelOutputs.ready()) session.arm(clock, actor(), { confirmed: true, connected: connected(), visible: visible() });
+  if (noFault() && cueReady()) session.arm(clock, actor(), { confirmed: true, connected: connected(), visible: visible() });
   render();
 };
 el('start').onclick = () => {
@@ -458,9 +500,10 @@ setInterval(() => {
   if (session.state === 'RUNNING') {
     if (session.notices(clock, connected(), visible()).includes('departure')) {
       const stopped = readings.get(session.settings.waiting)?.speed === 0;
-      const delivered = stopped && channelOutputs.deliver();
+      const delivered = stopped && noFault() && cueReady() && released===null &&
+        plannedDeparture!==null && channelOutputs.deliver();
       records.append(runId, 'EVENT', { kind: 'timing-cue', participantId: session.settings.waiting,
-        apiCallAtS: stopped ? clock : null, physicalOutputAtS: null, channels: outputOptions(), accepted: delivered });
+        scheduledAtS: plannedDeparture, apiCallAtS: delivered ? clock : null, physicalOutputAtS: null, channels: outputOptions(), accepted: delivered });
       if (!delivered) session.externalFault(clock, 'notification');
       else {
         released = clock;
