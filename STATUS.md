@@ -1,3 +1,8 @@
+## 2026-12-18 JST 端末選択
+[検証記録](https://github.com/yasukawa238/mergenavi-web/blob/e97b738ecd979c818272108129b5b991a1a4443a/ped/roles.md)。e5dd10dで3役選択と連続計測の受信切替を確認。必須53/53、PED14/14。一時Supabase実行26はPF05外部点検済み、Actions監査待ちfailure。CAR・PEDは未接続の準備画面。QRと実GPSは未実装。
+
+---
+
 ## 2026-12-18 JST PED-03 ブラウザ通信・旧Run除外
 [試験記録](https://github.com/yasukawa238/mergenavi-web/blob/fca80126ca00564e4f7dc8d8b16152bd752aefeb/ped/PED03-browser.md)。アプリa3c1bf0、隔離試験6f9542d。Chrome監視画面と合成CAR/PEDで旧2件除外、今回14件記録。必須53/53、PED14/14。PF05自動未実施・外部点検合格、監査待ちでActions全体failure。通常起動は合成限定。実端末参加・認証・実測位は未確認。
 
