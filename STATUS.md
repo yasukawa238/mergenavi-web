@@ -1,3 +1,8 @@
+## 2026-12-18 JST PED-03 ブラウザ通信・旧Run除外
+[試験記録](https://github.com/yasukawa238/mergenavi-web/blob/fca80126ca00564e4f7dc8d8b16152bd752aefeb/ped/PED03-browser.md)。アプリa3c1bf0、隔離試験6f9542d。Chrome監視画面と合成CAR/PEDで旧2件除外、今回14件記録。必須53/53、PED14/14。PF05自動未実施・外部点検合格、監査待ちでActions全体failure。通常起動は合成限定。実端末参加・認証・実測位は未確認。
+
+---
+
 ## 2026-12-18 JST PED-03 SDK通信結合
 [試験記録](https://github.com/yasukawa238/mergenavi-web/blob/445e5fed787967b58d5ab971f360853a38e2484c/ped/PED03-integration.md)。アプリa203ae3、試験8c0179c。隔離Supabaseとアプリ通信・計測モジュールの結合5/5。PF01〜04・06 PASS、PF05外部確認合格、監査待ちexit 1でActions全体failure。次は旧Run混入防止・画面結合。実機・本番未実施。
 
