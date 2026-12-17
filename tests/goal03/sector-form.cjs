@@ -81,6 +81,7 @@ for (const width of [1280,390]) test('Sector form '+width,{timeout:45000},async(
   const set=(id,v)=>field(id).fill(String(v));
   const press=id=>field(id).click();
   const json=async()=>JSON.parse(await page.locator('#sector-json').inputValue()||'[]');
+  if(width===390)await click(page,'driver-details');
   await page.locator('#route-settings summary').last().click();
   assert(await field('mode').isVisible());
   assert(await page.evaluate(()=>document.querySelector('#speed-editor').getBoundingClientRect().right<=innerWidth));
@@ -117,5 +118,5 @@ for (const width of [1280,390]) test('Sector form '+width,{timeout:45000},async(
   await start(page,'both-moving');
   assert(await field('apply').isDisabled());
   assert.match(await page.locator('#predictions').textContent(),/main A: [\d.]+ s \/ B: [\d.]+ s \/ C: [\d.]+ s/);
- },null,{device:{hasTouch:width===390}});
+ },null,{device:{hasTouch:width===390,isMobile:width===390}});
 });
