@@ -1,3 +1,4 @@
+import {archive} from './archive.mjs';
 import {R,finite,course,separation,project,check,newTrack,add,estimate,difference,validSample} from './core.mjs';
 import {Session} from './session.mjs';
 import {createCourseMap} from './map.mjs';
@@ -79,11 +80,11 @@ $('share').onclick=async()=>{
   $('share').textContent=on?'設定画面へ':'Teams共有表示';
   try{if(on)await document.documentElement.requestFullscreen?.();else if(document.fullscreenElement)await document.exitFullscreen()}catch{}
 };
-for(const format of ['csv','json'])$(format).onclick=()=>{
+for(const format of ['csv','json','zip'])$(format).onclick=()=>{
   if(!run||phase==='RUNNING')return err('計測終了後に保存できます');
   const data={mode:'DEMO',cfg,routes:run.routes,...run.log};
   const rows=Object.entries(run.log).flatMap(([type,a])=>a.map(v=>[type,JSON.stringify(v)]));
-  const body=format==='json'?JSON.stringify(data):'\ufefftype,payload_json\r\n'+rows.map(([k,v])=>k+',"'+v.replaceAll('"','""')+'"').join('\r\n');
+  const body=format==='zip'?archive(data):format==='json'?JSON.stringify(data):'\ufefftype,payload_json\r\n'+rows.map(([k,v])=>k+',"'+v.replaceAll('"','""')+'"').join('\r\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([body]));a.download='PED-demo-'+run.start+'.'+format;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
