@@ -1,3 +1,6 @@
+## 2026-12-18 JST PED GPS
+[検証記録](https://github.com/yasukawa238/mergenavi-web/blob/f3a5f6a25415e6bbe44b1798929c40d93479d585/ped/GPS.md) b2f44b8。実位置は端末表示のみ。隔離Supabaseで両役の合成送信・停止を確認。必須53/53、PED15/15。PF05外部点検済み、監査待ちでActions全体failure。実機・実位置送信未確認。
+
 ## 2026-12-18 JST QR参加
 [実装・試験](https://github.com/yasukawa238/mergenavi-web/blob/c0e62bf19f433eb269793918ba5d440cde37fa83/ped/QR.md) 880aa25。通常版は同一ブラウザ合成用。隔離Supabaseで2役参加確認。既存53/53、PED14/14。PF05外部点検済み、監査待ちでActions全体failure。実機・実GPS・本番未対応。
 
