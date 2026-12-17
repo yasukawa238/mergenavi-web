@@ -1,4 +1,4 @@
-import { buildRoute, createRouteEditor } from '../common/route.mjs';
+import { project, buildRoute, createRouteEditor } from '../common/route.mjs';
 import { importRoute, exportRoute } from '../common/route-io.mjs';
 import { alongRoute, wgs84Enu } from '../common/wgs84.mjs';
 import { createGsiMap } from './gsi-map.mjs';
@@ -26,8 +26,109 @@ export function createWorkspace(initial, onError) {
   const inputs = () => ({ lat: Number(value('point-lat')), lng: Number(value('point-lng')) });
   const select = get('route-point');
   const axes = get('axis');
+  const ui = name => get('sp-' + name);
+  const tr = (ja,en) => document.documentElement.lang === 'en' ? en : ja;
+  let draft=[], dirty=false, pick=null, onCanvas=null;
+  const note=(message,error=false)=>{
+    ui('note').textContent=message;
+    ui('note').dataset.error=String(error);
+  };
+  const modeChanged=()=>{
+    const m=ui('mode').value;
+    for(const [key,show] of Object.entries({end:m!=='Stop',speed:['Reference','Constant','Speed Limit'].includes(m),
+      sign:m==='Acceleration',acc:m==='Acceleration',dwell:m==='Stop'}))ui(key+'-box').hidden=!show;
+    ui('to').hidden=m==='Stop';
+    pick=null;
+  };
+  const loadRow=()=>{
+    const item=draft[Number(ui('list').value)];
+    ui('remove').disabled=!item;
+    ui('start').value=item?.startM??Math.max(0,...draft.map(s=>s.endM));
+    ui('end').value=item?.endM??'';
+    ui('mode').value=item?.mode??'Constant';
+    ui('speed').value=item ? (item.mode==='Speed Limit'?item.limitMps:item.speedMps)!=null ?
+      (item.mode==='Speed Limit'?item.limitMps:item.speedMps)*3.6 : '' : '36';
+    ui('acc').value=Math.abs(item?.accelerationMps2??1);
+    ui('sign').value=item?.accelerationMps2<0?'-1':'1';
+    ui('dwell').value=item?item.dwellS??'':3;
+    ui('method').value=item?.etaMethod??'';
+    modeChanged();
+  };
+  const list=()=>{
+    ui('list').replaceChildren(new Option(tr('＋ 新規区間','+ New sector'),'-1'));
+    ui('rows').replaceChildren();
+    draft.forEach((s,i)=>{
+      const line=s.mode==='Stop'?s.startM+' m · Stop '+(s.dwellS??'?')+' s':
+        s.startM+'–'+s.endM+' m · '+s.mode+(s.accelerationMps2!=null?' '+s.accelerationMps2+' m/s²':
+        (s.speedMps??s.limitMps)!=null?' '+Number(((s.speedMps??s.limitMps)*3.6).toFixed(2))+' km/h':'');
+      ui('list').add(new Option(line,String(i)));
+      const li=document.createElement('li');li.textContent=line;ui('rows').append(li);
+    });
+    loadRow();
+  };
+  const sync=()=>{
+    dirty=false;pick=null;
+    try{
+      const data=JSON.parse(value('sector-json').trim()||'[]');
+      if(!Array.isArray(data)||data.some(s=>!s||typeof s!=='object'))throw Error();
+      draft=data;list();note('');
+    }catch{draft=[];list();note(tr('JSONを確認してください','Check JSON'),true)}
+  };
+  const field=name=>{
+    const input=ui(name);
+    if(!input.value.trim()||!input.validity.valid||!Number.isFinite(input.valueAsNumber))throw Error(tr('数値を確認してください','Check numeric fields'));
+    return input.valueAsNumber;
+  };
+  const changed=()=>{dirty=true;list();note(tr('未適用 · 全区間の登録後に計画を適用してください','Draft · Apply after all sectors are set'))};
+  ui('mode').onchange=modeChanged;
+  ui('list').onchange=loadRow;
+  ui('stage').onclick=()=>{
+    try{
+      const i=Number(ui('list').value), old=draft[i], mode=ui('mode').value;
+      const startM=field('start'),endM=mode==='Stop'?startM:field('end');
+      if(endM>editor().current().lengthM || (mode!=='Stop'&&endM<=startM))throw Error(tr('経路長と区間の順序を確認してください','Check range and route length'));
+      let serial=1;while(draft.some(s=>s.id==='s'+serial))serial++;
+      const s={id:old?.id??'s'+serial,mode,startM,endM};
+      if(old?.mode===mode)for(const k of ['limitMps','accelMps2','decelMps2'])if(old[k]!=null)s[k]=old[k];
+      if(mode==='Stop')s.dwellS=field('dwell');
+      else if(mode==='Acceleration')s.accelerationMps2=Number(ui('sign').value)*field('acc');
+      else if(mode==='Speed Limit')s.limitMps=field('speed')/3.6;
+      else if(mode==='Reference'||ui('speed').value!=='')s.speedMps=field('speed')/3.6;
+      if(ui('method').value)s.etaMethod=ui('method').value;
+      if(i<0)draft.push(s);else draft[i]=s;
+      draft.sort((a,b)=>a.startM-b.startM||a.endM-b.endM);changed();
+    }catch(e){note(e.message,true)}
+  };
+  ui('remove').onclick=()=>{const i=Number(ui('list').value);if(i>=0){draft.splice(i,1);changed()}};
+  ui('cancel').onclick=sync;
+  ui('apply').onclick=()=>{
+    const route=editor().current();
+    const plan=buildProfile({lengthM:route.lengthM,initialMps:10,limits:{accelMps2:2,decelMps2:2},sectors:draft});
+    if(plan.status!=='valid'){note(tr('適用できません · ','Not applied · ')+plan.issues.map(x=>x.code).join(', '),true);return}
+    savedSectors[shownVehicle]=get('sector-json').value=JSON.stringify(draft);
+    dirty=false;pick=null;draw();onError('');note(tr('適用済み · ','Applied · ')+draft.length+tr(' 区間',' sectors'));
+  };
+  const choose=which=>{
+    pick=pick===which?null:which;
+    note(pick?tr('編集中の経路をタップ','Tap edited route'):'');
+    if(pick)get('route-map').scrollIntoView({block:'center'});
+  };
+  ui('from').onclick=()=>choose('start');
+  ui('to').onclick=()=>choose('end');
+  const accept=station=>{
+    if(!pick||get('route-settings').disabled)return;
+    if(!Number.isFinite(station)){note(tr('経路の近くを選択してください','Choose a point near the route'),true);return}
+    ui(pick).value=Math.min(editor().current().lengthM,Math.round(station*10)/10);
+    note(tr('選択位置 ','Selected ')+ui(pick).value+' m');pick=null;
+    ui('mode').scrollIntoView({block:'center'});
+  };
+  get('route-map').onclick=e=>{if(pick)onCanvas?.(e)};
   const gsi = createGsiMap(point => {
     if (get('route-settings').disabled) return;
+    if(pick){
+      const hit=project(editor().current(),point,{ambiguityM:.05,maxDeviationM:12,headingToleranceDeg:180,maxStationDeltaM:1e6});
+      accept(hit.status==='valid'?hit.stationM:null);return;
+    }
     get('point-lat').value = point.lat.toFixed(8);
     get('point-lng').value = point.lng.toFixed(8);
   });
@@ -68,6 +169,18 @@ export function createWorkspace(initial, onError) {
     const minLat = Math.min(...points.map(p => p.lat)), maxLat = Math.max(...points.map(p => p.lat));
     const x = p => 31 + (map.width - 62) * (maxLng === minLng ? .5 : (p.lng - minLng) / (maxLng - minLng));
     const y = p => 24 + (map.height - 48) * (maxLat === minLat ? .5 : (maxLat - p.lat) / (maxLat - minLat));
+    onCanvas=event=>{
+      const box=map.getBoundingClientRect();
+      const px=(event.clientX-box.left)*map.width/box.width,py=(event.clientY-box.top)*map.height/box.height;
+      let best=24*map.width/box.width,station=null;
+      for(const seg of editor().current().segments){
+        const ax=x(seg.start),ay=y(seg.start),dx=x(seg.end)-ax,dy=y(seg.end)-ay;
+        const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy)));
+        const d=Math.hypot(px-ax-t*dx,py-ay-t*dy);
+        if(d<best){best=d;station=seg.stationM+t*seg.distanceM}
+      }
+      accept(station);
+    };
     const symbols = [];
     const references = [];
     for (const [id, item] of editors) {
@@ -155,6 +268,17 @@ export function createWorkspace(initial, onError) {
       if (Number.isFinite(speed)) { if (i) plot.lineTo(i * chart.width / 100, sy(speed)); else plot.moveTo(0, sy(speed)); }
     });
     plot.stroke();
+    plot.font='bold 19px system-ui';
+    plot.fillStyle='#ebf6ff';
+    plot.fillText((ceiling*3.6).toFixed(1)+' km/h',8,25);
+    plot.textAlign='right';
+    plot.fillText(domain.toFixed(1)+(time?' s':' m'),chart.width-8,chart.height-17);
+    plot.textAlign='left';
+    if(!time)for(const segment of plan.segments){
+      const x0=segment.startM/domain*chart.width;
+      plot.fillStyle=segment.mode==='Stop'?'#ff9769':'#7299ac';
+      plot.fillRect(x0,32,segment.mode==='Stop'?5:1,chart.height-39);
+    }
     const observed = readings.get(shownVehicle);
     if (observed && Number.isFinite(observed.speed)) {
       plot.fillStyle = '#ffd78c';
@@ -164,10 +288,11 @@ export function createWorkspace(initial, onError) {
   }
 
   get('route-vehicle').onchange = () => {
+    if(dirty){get('route-vehicle').value=shownVehicle;note(tr('適用または破棄してください','Apply or discard changes'),true);return}
     savedSectors[shownVehicle] = value('sector-json');
     shownVehicle = value('route-vehicle');
     get('sector-json').value = savedSectors[shownVehicle] ?? '';
-    refresh();
+    sync();refresh();
   };
   select.onchange = refresh;
   for (const action of ['add', 'move', 'remove', 'reverse']) {
@@ -198,14 +323,16 @@ export function createWorkspace(initial, onError) {
   get('map-style').onchange = () => draw();
   axes.onchange = () => draw();
   get('sector-json').onchange = attempted(() => {
+    sync();
     savedSectors[shownVehicle] = value('sector-json');
     const route = editor().current();
     buildPlan(shownVehicle, route, route.segments[0].distanceM);
     draw();
   });
-  refresh();
+  sync();refresh();
   return { draw, vehicle: () => shownVehicle,
     persist() {
+      if(dirty)throw Error(tr('速度計画を適用または破棄してください','Apply or discard speed plan'));
       savedSectors[shownVehicle] = value('sector-json');
       return Object.fromEntries([...editors].map(([id, instance]) =>
         [id, { points: instance.current().points, sectors: savedSectors[id] ?? '' }]));
@@ -217,10 +344,11 @@ export function createWorkspace(initial, onError) {
         editors.set(id, createRouteEditor(route));
         savedSectors[id] = typeof data[id]?.sectors === 'string' ? data[id].sectors : '';
       }
-      get('sector-json').value = savedSectors[shownVehicle];
+      get('sector-json').value = savedSectors[shownVehicle];sync();
       refresh();
     },
     snapshot() {
+      if(dirty)throw Error(tr('速度計画を適用または破棄してください','Apply or discard speed plan'));
     savedSectors[shownVehicle] = value('sector-json');
     return new Map([...editors].map(([id, item]) => {
       const route = item.current();
