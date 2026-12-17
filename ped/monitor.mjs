@@ -1,7 +1,28 @@
 import {peer} from './room.mjs';
 
-// One subscription generation per measurement. Identifiers are never restored.
-export function monitor(client,room,session,changed,now=Date.now){
+// Keep the authenticated subscription while switching runs in the same room.
+// Detach the old measurement synchronously. No data is queued between runs.
+export function monitorRoom(client,room){
+  let active=null,closed=false;
+  const channel=peer(client,room,'monitor',
+    (role,data)=>active?.receive(role,data),
+    reason=>{closed=true;active?.fault(reason)});
+  return {
+    bind(receive,fault){
+      if(closed||active)throw Error('通信状態を確認してください');
+      const binding={receive,fault};
+      active=binding;
+      return {
+        ready:()=>active===binding&&channel.ready(),
+        send:packet=>channel.send(packet),
+        async close(){if(active===binding)active=null}
+      };
+    },
+    close(){closed=true;active=null;return channel.close()}
+  };
+}
+
+export function monitor(client,room,session,changed,now=Date.now,shared=null){
   const id=session.runId;
   let live=true,announced=false;
   const current=()=>live&&session.phase==='RUNNING';
@@ -10,7 +31,7 @@ export function monitor(client,room,session,changed,now=Date.now){
     session.abort(reason);
     changed();
   }
-  const link=peer(client,room,'monitor',(role,data)=>{
+  const receive=(role,data)=>{
     if(!current()||!announced)return;
     if(data?.runId!==id){
       session.ignored++;
@@ -20,7 +41,8 @@ export function monitor(client,room,session,changed,now=Date.now){
     if(data.kind!=='fix'||!['car','ped'].includes(role))return fault('受信形式異常');
     session.receive(role,data.sample,now(),data.clockMs);
     changed();
-  },fault);
+  };
+  const link=shared?shared.bind(receive,fault):peer(client,room,'monitor',receive,fault);
   return {
     async open(){
       for(let i=0;current()&&!link.ready()&&i<100;i++)await new Promise(done=>setTimeout(done,50));
