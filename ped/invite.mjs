@@ -1,3 +1,4 @@
+import {gpsPanel} from './gps.mjs';
 import {matrix} from './qr-code.mjs';
 import {peer} from './room.mjs';
 const $=id=>document.getElementById(id);
@@ -11,10 +12,12 @@ export function parseInvite(value,base){
  return link.hash.slice(5);
 }
 export function invitations(){
+ const gps=gpsPanel();
  let role=null,id='',channel=null,pending=null,deadline=0,client=null,remote=null;
  const mode=()=>client?'隔離通信':'同じブラウザ内の合成試験';
  const status=t=>$('joinStatus').textContent=t;
  function clear(){
+  gps.reset(role);
   clearTimeout(deadline);
   pending=null;
   channel?.close();
@@ -64,10 +67,12 @@ export function invitations(){
   }catch{clear();id='';$('inviteLabel').textContent='この環境では発行できません'}
  };
  function receive(p){
+  if(p?.kind==='config'||p?.kind==='end')return gps.packet(p);
   if(!pending||p?.kind!=='ack'||p.session!==id||p.role!==role||p.nonce!==pending)return;
   clearTimeout(deadline);pending=null;
+  if(remote)gps.connect(remote);
   status('参加応答あり ｜ '+id.slice(0,8));
-  $('joinNote').textContent=mode()+'・GPS取得と送信は停止中';
+  $('joinNote').textContent=mode()+'・実位置の送信なし';
  }
  $('join').onclick=async()=>{
   if(!['car','ped'].includes(role))return;
@@ -103,7 +108,7 @@ export function invitations(){
  }
  window.addEventListener('pagehide',clear);
  return {accept,select(next){
-  clear();role=next;id='';client=null;
+  role=next;clear();id='';client=null;
   $('inviteLabel').textContent='同じブラウザの別タブで参加できます。実端末間は未接続です。';
   $('joinNote').textContent='同じブラウザ内の合成試験専用。別端末からは参加できません。';
  },attach(c){clear();client=c;id='';$('joinNote').textContent='隔離通信・合成試験専用'}};
