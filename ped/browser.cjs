@@ -1,0 +1,40 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {launch}=require('../tests/goal01/browser.cjs');
+test('PED offline mobile + PC',async()=>{
+ const b=await launch();
+ try{
+ for(const width of [390,1280]){
+ const p=await b.newPage({viewport:{width,height:844}});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.route('**/*',route=>{
+  const u=new URL(route.request().url());
+  if(u.origin!=='https://ped.invalid'||!/^\/(ped|common)\/(vendor\/)?[\w.-]+\.(html|mjs)$/.test(u.pathname)){
+   errors.push(u.pathname);return route.abort();
+  }
+  return route.fulfill({body:fs.readFileSync(path.join(__dirname,'..',u.pathname)),contentType:u.pathname.endsWith('.html')?'text/html':'text/javascript'});
+ });
+ await p.clock.install();
+ await p.goto('https://ped.invalid/ped/index.html');
+ assert.deepEqual(errors,[]);
+ await p.click('#save');
+ await p.fill('#offset','1');
+ await p.click('#load');
+ assert.equal(await p.inputValue('#offset'),'0');
+ await p.check('#safe');await p.click('#start');
+ assert.equal(await p.innerText('#state'),'計測中',await p.innerText('#err'));
+ await p.clock.runFor(13500);
+ assert.equal(await p.innerText('#state'),'計測完了');
+ assert.match(await p.innerText('#errorValue'),/許容内/);
+ await p.click('#reset');await p.check('#safe');await p.click('#start');
+ await p.click('#stop');
+ assert.match(await p.innerText('#state'),/中止/);
+ assert.equal(await p.innerText('#diff'),'—');
+ assert.deepEqual(errors,[]);
+ await p.close();
+ }
+ }finally{await b.close()}
+});
