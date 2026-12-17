@@ -29,6 +29,10 @@ test('PED offline mobile + PC',async()=>{
  await p.clock.runFor(13500);
  assert.equal(await p.innerText('#state'),'計測完了');
  assert.match(await p.innerText('#errorValue'),/許容内/);
+ const dl=p.waitForEvent('download');await p.click('#zip');
+ const file=await dl;assert.match(file.suggestedFilename(),/zip$/);
+ const buf=fs.readFileSync(await file.path());
+ for(const name of ['demo.xlsx','demo.kml','demo.gpx','demo.json','summary.html','RAW.csv','CALC.csv','EVENT.csv','SUMMARY.csv'])assert.ok(buf.includes(name));
  await p.click('#reset');await p.check('#safe');await p.click('#start');
  await p.click('#stop');
  assert.match(await p.innerText('#state'),/中止/);
