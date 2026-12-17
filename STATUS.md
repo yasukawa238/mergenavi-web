@@ -4,7 +4,7 @@
 
 ## 現在のGOALと進捗
 
-**最新更新** 合成GPS経路に速度計画・A/B/C比較を統合。末尾参照。
+**最新更新** 合成操作版の速度プロファイル設定画面を統合。末尾参照。
 
 [Cloud First正式承認](docs/DECISIONS.md)。既存Cloudの開発コピーをCodex Cloudで分離し、[合成版の起動・回帰手順](CURRENT_TASK.md)を確認。元PCの移行は未完了。GOAL 04は保留。
 
@@ -186,3 +186,7 @@ PF01〜04、06 PASS。PF05自動NOT_RUN、外部監査PASS（出力形式逸脱0
 ## 2026-12-17 JST プロファイルとETA
 正本 30fec591df2681e93578d9460ed01cf6bdd14fdc。[隔離実行](https://github.com/yasukawa238/mergenavi-web/actions/runs/50027062387) 必須53/53、FAIL 0、NOT_RUN 1、BLOCKED 5。1280/390各130アサーション（前回69含む）。app.js と tests/goal01/receiver.cjs のみ。main・従来開発SHA維持。
 合成設定で本線10秒、合流残150m・実測10m/s・計画20m/s。A 15秒、B 7.5秒、C 10秒でGAP・指示反転とKEEP確認。減速・停止3秒・加速・上限の例はB/Cとも23秒。未確定停止・実測0・C加速限界超過はWAIT、不成立の上限は設定拒否。折り畳み比較は隔離入口限定。設定は経路ごとの入力で一般向け設定UIと未接続。実機、実車、実運用承認、元PC照合は別管理。
+
+## 2026-12-18 JST セクター設定
+正本 5f0bc0c2ff739cba2fc8cf2c3c4ab33f87455e90。merge/index.html、screen.css、workspace.mjs、tests/goal03/sector-form.cjs。車両別の仮登録・検証・適用、地図選択、グラフ目盛、既存方式選択・比較を使用。数値欄km/h、内部m/s、初速36km/h、加減速上限2m/s²は既存の合成条件。
+[初回](https://github.com/yasukawa238/mergenavi-web/actions/runs/50104486871) スマホ詳細の展開漏れ。手順を修正し[再試験](https://github.com/yasukawa238/mergenavi-web/actions/runs/50104837790)は必須53/53 PASS、未実施1・BLOCKED 5。既存画面検証各130、フォーム2/2。模式経路タップ、変更・削除、減速停止再加速、不成立拒否、グラフ変化、車両切替、B選択、比較表示、ロック確認。実タイルでの区間選択、iPhone実機、本番入口への設定引渡しは未検証。main・旧開発は変更なし。
