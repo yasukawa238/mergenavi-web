@@ -1,10 +1,15 @@
-import {monitor} from './monitor.mjs';
-let fixture=null,link=null,closing=false;
+import {monitor,monitorRoom} from './monitor.mjs';
+let shared=null,fixture=null,link=null,closing=false;
 // Only the isolated harness supplies an authenticated synthetic client.
 // No credentials, endpoint, query string or storage-based activation.
 export function attachSyntheticMonitor(client){
   if(role!=='monitor'||run||fixture||closing||!client?.channel)throw Error('接続状態を確認');
+  shared=monitorRoom(client,'synthetic001');
   fixture=client;
+  window.addEventListener('pagehide',()=>{
+    stop('画面終了');
+    shared.close().catch(()=>{});
+  },{once:true});
   refresh();
 }
 import {archive} from './archive.mjs';
@@ -98,7 +103,7 @@ $('start').onclick=async()=>{
     err('');
     const current=run;
     if(fixture){
-      link=monitor(fixture,'synthetic001',current,()=>{if(run===current)refresh()});
+      link=monitor(fixture,'synthetic001',current,()=>{if(run===current)refresh()},ms,shared);
       const active=link;
       refresh();
       timer=setInterval(()=>active.tick(),250);
