@@ -129,3 +129,33 @@ test('Disconnect cancels pending cue',async()=>preview(desk,async page=>{
  assert.equal(await page.textContent('#output-banner'),'');
  assert.equal(await page.textContent('#notice'),'');
 }));
+
+for(const width of [1280,390])test('Yellow countdown '+width,async()=>preview({width,height:844},async page=>{
+ const box=page.locator('#demo-clock');
+ const time=()=>page.textContent('#demo-time');
+ assert(await box.isHidden());
+ await page.selectOption('#scenario','merge-waiting');
+ await page.selectOption('#position','behind');
+ await page.fill('#magnitude','9');
+ await click(page,'prepare');await click(page,'arm');
+ assert(await box.isVisible());
+ assert.equal(await time(),'開始待ち');
+ assert.equal(await box.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 209, 103)');
+ assert(await page.locator('#demo-time').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=36));
+ await click(page,'start');
+ const first=parseFloat(await time());
+ assert(first>8 && first<=10);
+ await page.clock.runFor(2200);
+ assert(parseFloat(await time())<first);
+ await page.selectOption('#terminal','main');assert(await box.isHidden());
+ await page.selectOption('#terminal','merge');assert(await box.isVisible());
+ await page.clock.runFor(8200);
+ assert.equal(await time(),'通知済み');
+ await page.clock.runFor(9000);
+ assert.equal(await state(page),'COMPLETE');assert(await box.isHidden());
+},null,{device:{isMobile:width===390,hasTouch:width===390}}));
+test('Yellow countdown cancels on abort',async()=>preview(desk,async page=>{
+ await start(page,'main-waiting');assert(await page.isVisible('#demo-clock'));
+ await click(page,'abort');assert(await page.isHidden('#demo-clock'));
+ await page.clock.runFor(4000);assert(await page.isHidden('#demo-clock'));
+}));
