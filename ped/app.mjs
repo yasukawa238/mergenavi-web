@@ -3,7 +3,7 @@ let fixture=null,link=null,closing=false;
 // Only the isolated harness supplies an authenticated synthetic client.
 // No credentials, endpoint, query string or storage-based activation.
 export function attachSyntheticMonitor(client){
-  if(run||fixture||closing||!client?.channel)throw Error('接続状態を確認');
+  if(role!=='monitor'||run||fixture||closing||!client?.channel)throw Error('接続状態を確認');
   fixture=client;
   refresh();
 }
@@ -13,6 +13,31 @@ import {Session} from './session.mjs';
 import {createCourseMap} from './map.mjs';
 const $=id=>document.getElementById(id),roles=['car','ped'],title={car:'CAR / 車両',ped:'PED / 歩行者'},ms=Date.now;
 let mode='demo',phase='SETUP',cfg,tracks={},latest={},run,timer,wake;
+let role=null;
+function selectRole(next){
+  if(phase==='RUNNING'||closing||fixture)return;
+  if(next&&role)return;
+  const previous=role;
+  role=next;
+  $('safe').checked=false;
+  $('pick').hidden=!!role;
+  $('roleBar').hidden=!role;
+  $('device').hidden=!roles.includes(role);
+  $('station').hidden=role!=='monitor';
+  if(!role){
+    document.body.classList.remove('share');
+    $('share').textContent='Teams共有表示';
+    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+    document.querySelector('[data-role="'+previous+'"]')?.focus();
+    return;
+  }
+  $('roleTitle').textContent=role==='monitor'?'MONITOR ／ 監視':title[role];
+  $('deviceName').textContent=role==='car'?'車両の位置送信端末':role==='ped'?'歩行者の位置送信端末':'';
+  if(role==='monitor'){refresh();courseMap.fit()}
+  $('roleTitle').focus();
+}
+for(const el of document.querySelectorAll('#cards button'))el.onclick=()=>selectRole(el.dataset.role);
+$('changeRole').onclick=()=>selectRole(null);
 const inputKeys=['walk','tol','ref','offset','accuracy','cross','age',...roles.flatMap(r=>['slat','slon','elat','elon'].map(k=>r+k))];
 for(const r of roles){const el=document.createElement('div');el.className='course';el.innerHTML=`<h3>${title[r]}</h3><div class="grid">${[['slat','開始緯度'],['slon','開始経度'],['elat','到達緯度'],['elon','到達経度']].map(([k,v])=>`<label>${v}<input id="${r+k}" type="number" step="any" placeholder="十進度"></label>`).join('')}</div>`;$('courses').append(el);const card=document.createElement('div');card.className='metric';card.innerHTML=`<small>${title[r]}</small><strong id="${r}dist">—</strong><div id="${r}speed">—</div><small id="${r}quality">未受信</small>`;$('tracks').append(card)}
 const getPoints=()=>Object.fromEntries(roles.flatMap(r=>['s','e'].map(k=>[r+k,{lat:$(r+k+'lat').valueAsNumber,lon:$(r+k+'lon').valueAsNumber}])));
@@ -29,6 +54,7 @@ function refresh(){
   for(const k of [...inputKeys,'load','safe'])$(k).disabled=running;
   $('reset').disabled=running;
   $('start').disabled=!!run||closing;
+  $('changeRole').disabled=running||closing||!!fixture;
   $('sessionInfo').textContent=(fixture?'隔離通信・合成 MONITOR':'端末内・合成')+
     (run?' ｜ Run '+run.runId.slice(0,8)+' ｜ 対象外 '+run.ignored+' 件':'');
   $('stop').disabled=!running;
@@ -38,6 +64,7 @@ function refresh(){
       const old=link;
       link=null;
       closing=true;
+      $('changeRole').disabled=true;
       $('start').disabled=true;
       old.close().then(()=>{closing=false;refresh()},()=>err('切断処理失敗。再読込してください'));
     }
@@ -60,7 +87,7 @@ function step(){
   refresh();
 }
 $('start').onclick=async()=>{
-  if(run)return;
+  if(role!=='monitor'||run||closing)return;
   let started;
   try{
     if(!$('safe').checked)throw Error('分離条件を確認してください');
