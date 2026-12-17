@@ -114,7 +114,28 @@
         <button type="button" id="route-import" data-en="Import">読み込む</button><button type="button" id="route-export" data-en="Export">書き出す</button>
       </details>
       <details><summary data-en="Edit speed sectors">セクター編集</summary>
-        <p>モードは Reference / Speed Limit / Constant / Acceleration / Stop。単位は m、m/s、m/s²、s。</p>
+        <div id="speed-editor">
+          <label><span data-en="Sector">対象区間</span><select id="sp-list"></select></label>
+          <div class="fields">
+            <label><span data-en="Mode">速度設定</span><select id="sp-mode">
+              <option value="Constant" data-en="Constant">定速</option><option value="Reference" data-en="Reference">基準速度</option>
+              <option value="Speed Limit" data-en="Speed limit">速度上限</option><option value="Acceleration" data-en="Acceleration">加速・減速</option>
+              <option value="Stop" data-en="Stop">停止</option></select></label>
+            <label><span data-en="ETA in Auto">Auto時のETA</span><select id="sp-method"><option value="">既定 / Default</option><option>A</option><option>B</option><option>C</option></select></label>
+            <label><span data-en="Start (m)">始点 (m)</span><input type="number" min="0" step="any" inputmode="decimal" id="sp-start" value="0"></label>
+            <label id="sp-end-box"><span data-en="End (m)">終点 (m)</span><input type="number" min="0" step="any" inputmode="decimal" id="sp-end"></label>
+            <label id="sp-speed-box"><span data-en="Speed (km/h)">車速 (km/h)</span><input type="number" min="0" step="any" inputmode="decimal" id="sp-speed" value="36"></label>
+            <label id="sp-sign-box"><span data-en="Direction">加減速</span><select id="sp-sign"><option value="1" data-en="Accelerate">加速</option><option value="-1" data-en="Decelerate">減速</option></select></label>
+            <label id="sp-acc-box"><span data-en="Magnitude (m/s²)">加減速度の大きさ (m/s²)</span><input id="sp-acc" type="number" min="0" max="2" step="any" inputmode="decimal" value="1"></label>
+            <label id="sp-dwell-box"><span data-en="Dwell (s)">停止時間 (秒)</span><input id="sp-dwell" type="number" min="0" step="any" inputmode="decimal" value="3"></label>
+          </div>
+          <div class="sp-actions"><button type="button" id="sp-from" data-en="Pick start">地図で始点</button><button type="button" id="sp-to" data-en="Pick end">地図で終点</button></div>
+          <p data-en="Initial speed 36 km/h. Use acceleration to change speed.">開始速度 36 km/h。速度を変える区間は「加速・減速」を使います。</p>
+          <div class="sp-actions"><button type="button" id="sp-stage" data-en="Set draft">区間を仮登録</button><button type="button" id="sp-remove" data-en="Remove">削除</button></div>
+          <ol id="sp-rows"></ol>
+          <div class="sp-actions"><button type="button" id="sp-apply" data-en="Apply profile">計画を適用</button><button type="button" id="sp-cancel" data-en="Discard draft">変更を破棄</button></div>
+          <output id="sp-note" role="status"></output>
+        </div>
         <label><span data-en="Sector JSON">セクターJSON</span><textarea id="sector-json" rows="4" placeholder='[{"id":"first","mode":"Constant","startM":0,"endM":10}]'></textarea></label>
       </details>
     </fieldset>
