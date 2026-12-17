@@ -181,3 +181,7 @@ nav a { color: #9de4dc; }
 #sp-note{border-left:3px solid #49bbae;padding-left:.6rem;overflow-wrap:anywhere}
 #sp-note[data-error="true"]{border-color:#e89052}
 #speed-editor p{font-size:.9rem;margin:0}
+
+#demo-clock:not([hidden]){display:grid;text-align:center;background:#ffd167;color:#241a08;border-radius:12px;padding:10px;margin:12px 0;font-weight:700;position:sticky;top:4px;z-index:2;pointer-events:none}
+#demo-time{font:800 clamp(36px,7vh,68px)/1.1 system-ui;font-variant-numeric:tabular-nums}
+@media(max-height:480px){#demo-clock:not([hidden]){position:static}}
