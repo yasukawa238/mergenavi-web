@@ -1,3 +1,8 @@
+## 2026-12-18 JST PED-03 一時Supabase
+[試験記録](https://github.com/yasukawa238/mergenavi-web/blob/a203ae3dabf4ae7cc5d3d39955254d01950b4fc4/ped/PED03.md) 専用試験aff9da3。3役の接続権限・送信制限・設定・位置配信を合成検証。PF01〜04・06合格、PF05自動未実施・外部確認合格、Actionsは監査待ち終了コードでfailure。アプリ結合、実機、本番未実施。次は通信結合。
+
+---
+
 # PED 優先開発 2026-12-18 JST
 [専用ブランチの調査・工程別進捗・復帰点](https://github.com/yasukawa238/mergenavi-web/blob/939ca120a5410633c8e44b999a722d5b2681f5f5/ped/README.md)。承認履歴68bc84c。PED-00調査完了、PED-01〜08は分離コースの合成版を先行。従来合流作業は一時保留。
 [テスト対象 ef03365669b675f97907c8fda3a292ab94e929eb](https://github.com/yasukawa238/mergenavi-web/actions/runs/50171866495) 既存必須53/53、NOT_RUN 1、BLOCKED 5、受信表示各130、セクター2/2、発車9/9、PED 13/13。証跡追加939ca12。RTM判定変更なし。
