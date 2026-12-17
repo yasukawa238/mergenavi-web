@@ -48,13 +48,62 @@ function selectRole(next){
 for(const el of document.querySelectorAll('#cards button'))el.onclick=()=>selectRole(el.dataset.role);
 $('changeRole').onclick=()=>selectRole(null);
 const inputKeys=['walk','tol','ref','offset','accuracy','cross','age',...roles.flatMap(r=>['slat','slon','elat','elon'].map(k=>r+k))];
-for(const r of roles){const el=document.createElement('div');el.className='course';el.innerHTML=`<h3>${title[r]}</h3><div class="grid">${[['slat','開始緯度'],['slon','開始経度'],['elat','到達緯度'],['elon','到達経度']].map(([k,v])=>`<label>${v}<input id="${r+k}" type="number" step="any" placeholder="十進度"></label>`).join('')}</div>`;$('courses').append(el);const card=document.createElement('div');card.className='metric';card.innerHTML=`<small>${title[r]}</small><strong id="${r}dist">—</strong><div id="${r}speed">—</div><small id="${r}quality">未受信</small>`;$('tracks').append(card)}
+for(const r of roles){const el=document.createElement('div');el.className='course';el.innerHTML=`<h3>${title[r]}</h3><div class="grid">${[['slat','開始緯度'],['slon','開始経度'],['elat','到達緯度'],['elon','到達経度']].map(([k,v])=>`<label>${v}<input id="${r+k}" type="number" step="any" placeholder="十進度"></label>`).join('')}</div>`;$('courses').append(el);const card=document.createElement('div');card.className='metric';card.innerHTML=`
+<div class="trackHead"><b>${title[r]}</b><span id="${r}progress">—</span></div>
+<div class="trackValues"><div><span class="label">残距離</span><strong id="${r}dist">—</strong></div>
+<div><span class="label">速度</span><strong id="${r}speed">—</strong></div></div>
+<div class="lane" aria-hidden="true"><div class="fill" id="${r}fill"></div><i class="dot" id="${r}dot" hidden></i></div>
+<div class="scale"><span>開始点</span><span>到達線</span></div>
+<div class="quality" id="${r}quality"></div><div class="label" id="${r}eta"></div>`;$('tracks').append(card)}
 const getPoints=()=>Object.fromEntries(roles.flatMap(r=>['s','e'].map(k=>[r+k,{lat:$(r+k+'lat').valueAsNumber,lon:$(r+k+'lon').valueAsNumber}])));
 const courseMap=createCourseMap({getPoints,setPoint:(k,p)=>{if(phase==='RUNNING')return;$(k+'lat').value=p?p.lat.toFixed(8):'';$(k+'lon').value=p?p.lon.toFixed(8):'';$('safe').checked=false;},getMode:()=>mode,getPhase:()=>phase,getLatest:()=>latest,getAccuracy:()=>$('accuracy').valueAsNumber});
 for(const k of inputKeys)$(k).addEventListener('input',()=>{$('safe').checked=false;courseMap.render();});
+for(const key of ['offset','tol'])$(key).addEventListener('input',()=>{if(!run)render()});
 const msg=t=>$('msg').textContent=t, err=t=>$('err').textContent=t, signed=x=>(x>0?'+':'')+x.toFixed(1)+' s';
 function configure(){const val=k=>{let e=$(k),v=e.valueAsNumber;if(!finite(v)||!e.validity.valid||(e.min!==''&&v<Number(e.min))||(e.max!==''&&v>Number(e.max)))throw Error('設定値を確認: '+e.parentElement.textContent.trim());return v};const c={walk:val('walk'),tol:val('tol'),ref:val('ref'),offset:val('offset'),accuracy:val('accuracy'),cross:val('cross'),age:val('age')};const routes=Object.fromEntries(roles.map(r=>[r,course({lat:val(r+'slat'),lon:val(r+'slon')},{lat:val(r+'elat'),lon:val(r+'elon')})]));if(separation(routes.car,routes.ped)<10)throw Error('コース中心線の間隔が10 m未満／交差。別コースを設定してください。');return {c,routes};}
-function render(){if(!$('monitor').hidden){courseMap.syncMode();$('modeLabel').textContent=mode==='demo'?'合成データ / DEMO（実測ではありません）':'GPS / 分離コース計測';$('state').textContent={SETUP:'待機',RUNNING:'計測中',COMPLETE:'計測完了',STOP:'中止'}[phase];let t=ms(),est={};for(const r of roles){let tr=tracks[r],p=tr?.last??latest[r];let age=p?Math.max(0,(t-p.t)/1000):null;let quality=p?`GPS ±${p.accuracy.toFixed(1)} m / データ ${age.toFixed(1)} s`:'未受信';if(tr?.issue)quality+=' / '+tr.issue;if(phase==='RUNNING'||phase==='COMPLETE'){est[r]=estimate(tr,t,cfg,r);if(est[r].error&&!tr?.issue)quality+=' / '+est[r].error;}if(est[r]?.t)quality+=(est[r].actual?' / 通過 ':' / 予測 ')+new Date(est[r].t).toISOString().slice(11,23)+' UTC';if(phase==='STOP')quality='計測無効';$(''+r+'quality').textContent=quality;let d=tr?.last?.d;$(''+r+'dist').textContent=phase==='STOP'?'—':tr?.finish?'到達線通過':finite(d)?Math.max(0,d).toFixed(1)+' m':'—';let v=est[r]?.v??tr?.finish?.speed;$(r+'speed').textContent=phase!=='STOP'&&finite(v)?(r==='car'?`${(v*3.6).toFixed(1)} km/h（基準 ${cfg.ref}）`:`${v.toFixed(2)} m/s`):'—';}let dif=(phase==='RUNNING'||phase==='COMPLETE')?difference(est.car,est.ped,cfg.offset):null;$('diff').textContent=dif?signed(dif.delta):'—';$('detail').textContent=dif?(dif.actual?'到達線通過時刻差（GPS補間）':'予測到達時刻差（参考）')+' ｜ '+(dif.delta<0?'歩行者が先':dif.delta>0?'車両が先':'同時'):'到達時間差（歩行者 − 車両）';$('errorValue').textContent=dif?signed(dif.error)+(Math.abs(dif.error)<=cfg.tol+1e-9?' 許容内':dif.error>0?' 歩行者が遅い':' 歩行者が早い'):'—';$('uncertainty').textContent=dif?'約 ±'+dif.u.toFixed(1)+' s':'—';}}
+function render(){
+  courseMap.syncMode();
+  const board=$('board'),valid=phase==='RUNNING'||phase==='COMPLETE',now=ms(),est={};
+  board.dataset.phase=phase;
+  $('modeLabel').textContent='合成試験専用';
+  $('state').textContent={SETUP:'待機',RUNNING:'計測中',COMPLETE:'計測完了',STOP:'中止'}[phase];
+  for(const r of roles){
+    const tr=tracks[r],p=valid?tr?.last:null;
+    const prediction=valid?estimate(tr,now,cfg,r):null;
+    est[r]=prediction;
+    const v=prediction?.v??tr?.finish?.speed;
+    $(r+'dist').textContent=!p?'—':tr.finish?'到達線通過':Math.max(0,p.d).toFixed(1)+' m';
+    $(r+'speed').textContent=p&&finite(v)?(r==='car'?(v*3.6).toFixed(1)+' km/h':v.toFixed(2)+' m/s'):'—';
+    const ratio=p?(tr.finish?100:Math.min(100,Math.max(0,100*p.s/run.routes[r].l))):0;
+    $(r+'progress').textContent=p?(tr.finish?100:Math.min(99,Math.floor(ratio)))+' %':'—';
+    $(r+'fill').style.width=ratio+'%';
+    $(r+'dot').hidden=!p;
+    $(r+'dot').style.left=ratio+'%';
+    const age=p?Math.max(0,(now-p.t)/1000):0;
+    $(r+'quality').textContent=phase==='STOP'?'計測無効':!p?'未受信':
+      'GPS ±'+p.accuracy.toFixed(1)+' m　｜　'+(phase==='COMPLETE'?'記録確定':'更新 '+age.toFixed(1)+' 秒前');
+    $(r+'eta').textContent=finite(prediction?.t)?
+      (prediction.actual?'通過 ':'到達予測 ')+new Date(prediction.t).toISOString().slice(11,23)+' UTC':
+      prediction?.error??'到達時刻 —';
+  }
+  const offset=run?cfg.offset:$('offset').valueAsNumber;
+  const tol=run?cfg.tol:$('tol').valueAsNumber;
+  const dif=valid?difference(est.car,est.ped,offset):null;
+  const within=dif&&Math.abs(dif.error)<=tol+1e-9;
+  board.dataset.zone=!dif?'none':within?'within':'outside';
+  $('goalLabel').textContent='目標からの偏差　｜　目標 '+(finite(offset)?signed(offset):'—');
+  $('tolerance').textContent=finite(tol)?'許容帯 ±'+tol.toFixed(1)+' 秒（暫定）':'許容帯 —';
+  $('diff').textContent=dif?signed(dif.delta):'—';
+  $('detail').textContent=dif?(dif.actual?'実績（通過補間）':'予測（参考）')+' ｜ '+
+    (dif.delta<0?'歩行者が先':dif.delta>0?'車両が先':'同時'):phase==='STOP'?'無効・計測中止':valid?'速度計測待ち':'計測開始前';
+  $('errorValue').textContent=dif?signed(dif.error)+(within?' 許容内':dif.error>0?' 歩行者が遅い':' 歩行者が早い'):'—';
+  $('uncertainty').textContent=dif?'参考誤差 約 ±'+dif.u.toFixed(1)+' 秒（時計差除く）':'';
+  $('needle').hidden=!dif;
+  $('band').hidden=!finite(tol)||tol<=0||phase==='STOP';
+  const range=Math.max(2,tol*2);
+  $('band').style.width=100*tol/range+'%';
+  if(dif)$('needle').style.left=(50+50*Math.max(-1,Math.min(1,dif.error/range)))+'%';
+}
 function refresh(){
   phase=run?.phase??'SETUP';
   tracks=run?.tracks??{};
@@ -144,6 +193,7 @@ $('load').onclick=()=>{
 };
 $('share').onclick=async()=>{
   const on=document.body.classList.toggle('share');
+  if(on)window.scrollTo(0,0);else requestAnimationFrame(()=>$('board').scrollIntoView());
   $('share').textContent=on?'設定画面へ':'Teams共有表示';
   try{if(on)await document.documentElement.requestFullscreen?.();else if(document.fullscreenElement)await document.exitFullscreen()}catch{}
 };
