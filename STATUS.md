@@ -1,3 +1,6 @@
+## 2026-12-20 JST PED MONITOR
+[画面と試験結果](https://github.com/yasukawa238/mergenavi-web/blob/baefbd322a14e5204634b105a905df4de2eb2f4a/ped/MONITOR.md) 19cba8d。共有レイアウト3解像度、必須53/53、PED15/15。隔離通信通過、PF05外部点検済み・Actions全体は監査待ちfailure。Teams配信と実機は未確認。
+
 ## 2026-12-18 JST PED GPS
 [検証記録](https://github.com/yasukawa238/mergenavi-web/blob/f3a5f6a25415e6bbe44b1798929c40d93479d585/ped/GPS.md) b2f44b8。実位置は端末表示のみ。隔離Supabaseで両役の合成送信・停止を確認。必須53/53、PED15/15。PF05外部点検済み、監査待ちでActions全体failure。実機・実位置送信未確認。
 
