@@ -65,7 +65,7 @@ body.share .hero{font-size:1.3rem} .stop{position:fixed;bottom:12px;right:14px;z
 #board .stop:enabled{background:#bd2542;opacity:1}
 #board .warn{font-size:14px;margin:10px 0}
 body.share{max-width:1600px;padding:1.3vw 2vw 78px;background:#0b121c}
-body.share>h1,body.share>p,body.share #roleBar,body.share #exports{display:none}
+body.share>h1,body.share>p,body.share #roleBar,body.share #logButtons{display:none}
 body.share #boardHead{margin-top:0}
 body.share #boardFoot{position:fixed;bottom:0;left:0;width:100%;background:#0b121c;padding:8px 2vw;z-index:9;border-top:1px solid var(--line)}
 body.share #stop{position:static}
@@ -125,6 +125,6 @@ body.share #stop{position:static}
 <div id="tracks"></div>
 <div class="warn">各バーは各経路の進捗率。実際の距離関係は示しません。合成試験専用・安全判断不可。計測中止は車両を制動しません。</div>
 <div id="boardFoot"><button id="share">Teams共有表示</button>
-<div class="row" id="exports"><button id="csv">CSV保存</button><button id="json">JSON保存</button><button id="zip">ZIP一括保存</button></div>
+<div class="row" id="logButtons"><button id="csv">CSV保存</button><button id="json">JSON保存</button><button id="zip">ZIP一括保存</button></div>
 <button id="stop" class="stop">計測中止</button></div></div></div></div>
 <script type="module" src="app.mjs"></script></body></html>
